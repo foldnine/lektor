@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lektor — read anything aloud, offline</title>
+<meta name="description" content="Lektor is a free, open-source app that reads PDFs, EPUBs and web pages out loud with an AI voice running on your own computer. No account, and it works offline.">
+<link rel="canonical" href="https://lektor.foldnine.dev/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="theme-color" content="#f7f4ee">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lektor — read anything aloud, offline">
+<meta property="og:description" content="A free, open-source alternative to Speechify. Listen to PDFs, EPUBs and web pages with an AI voice that runs on your own computer.">
+<meta property="og:url" content="https://lektor.foldnine.dev/">
+<meta property="og:image" content="https://lektor.foldnine.dev/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/source-serif-4-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:500;font-display:swap;src:url(fonts/source-serif-4-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:600;font-display:swap;src:url(fonts/source-serif-4-latin-600-normal.woff2) format("woff2")}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:#f7f4ee;-webkit-font-smoothing:antialiased}
+a{color:#1f1b16;transition:color 150ms cubic-bezier(0.22,1,0.36,1)}a:hover{color:#5e554a}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #1f1b16;outline-offset:3px;border-radius:6px}
+h1,h2{text-wrap:balance}
+@media (max-width: 720px){.nav-links{display:none!important}#demo-text{font-size:17px!important}}
+@media (max-width: 400px){.nav-gh{display:none}}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+kbd{font-family:Inter,system-ui,sans-serif;font-size:13px;padding:1px 6px;border:1px solid rgba(31,27,22,0.16);border-bottom-width:2px;border-radius:5px;background:#fdfbf7;color:#1f1b16}
+#demo-text .s{border-radius:3px;padding:1px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background-color 300ms cubic-bezier(0.22,1,0.36,1),color 300ms cubic-bezier(0.22,1,0.36,1)}
+#demo-text .s.read{color:#7b7266}
+#demo-text .s.on{background:#fde59a}
+#demo-bar{transition:width 300ms cubic-bezier(0.22,1,0.36,1)}
+@media (prefers-reduced-motion: reduce){#demo-text .s,#demo-bar{transition:none}}
+</style>
+</head>
+<body>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1f1b16; background: #f7f4ee; min-height: 100vh">
+
+<!-- Nav -->
+<header style="border-bottom: 1px solid rgba(31,27,22,0.08)">
+<nav style="max-width: 1160px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
+<a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1f1b16">
+<img src="assets/logo.svg" alt="" style="width: 28px; height: 28px">
+<span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 600">Lektor</span>
+</a>
+<div class="nav-links" style="display: flex; flex-wrap: wrap; gap: 8px 24px; flex: 1 1 auto; font-size: 15px">
+<a href="#features" style="text-decoration: none; color: #5e554a">Features</a>
+<a href="#how" style="text-decoration: none; color: #5e554a">How it works</a>
+<a href="#compare" style="text-decoration: none; color: #5e554a">Compare</a>
+<a href="#faq" style="text-decoration: none; color: #5e554a">FAQ</a>
+</div>
+<div style="display: flex; gap: 20px; align-items: center; margin-left: auto">
+<a class="nav-gh" href="https://github.com/foldnine/lektor" style="text-decoration: none; color: #5e554a; font-size: 15px">GitHub</a>
+<a href="https://github.com/foldnine/lektor/releases/latest" style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #1f1b16; color: #f7f4ee; text-decoration: none; font-size: 15px; font-weight: 500">Download</a>
+</div>
+</nav>
+</header>
+
+<!-- Hero -->
+<section id="top" style="max-width: 1160px; margin: 0 auto; padding: 96px 32px 112px; display: flex; flex-wrap: wrap; align-items: center; gap: 56px 64px">
+<div style="flex: 1.2 1 480px; min-width: 0">
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; font-size: clamp(40px, 4.3vw, 62px); line-height: 1.06; letter-spacing: -0.03em">Listen to <span style="background: #fde59a; border-radius: 6px; padding: 0 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone">anything</span><br><span style="color: #7b7266">Nothing leaves your machine</span></h1>
+<p style="margin: 28px 0 0; max-width: 520px; font-size: 19px; line-height: 1.55; color: #5e554a">Lektor is a free, open-source app that reads PDFs, EPUBs and web pages out loud with an AI voice running on your own computer. No account, and after the first launch it works offline.</p>
+<div style="margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px">
+<a href="https://github.com/foldnine/lektor/releases/latest" style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 10px; background: #1f1b16; color: #f7f4ee; text-decoration: none; font-size: 16px; font-weight: 500">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+Download for Windows
+</a>
+<a href="https://github.com/foldnine/lektor/releases/latest" style="display: flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 10px; background: #fdfbf7; border: 1px solid rgba(31,27,22,0.14); text-decoration: none; font-size: 16px; font-weight: 500">Download for macOS</a>
+</div>
+</div>
+
+<div style="flex: 1 1 420px; min-width: 0; border-radius: 16px; border: 1px solid rgba(31,27,22,0.1); background: #fdfbf7; box-shadow: 0 8px 24px rgba(31,27,22,0.06), 0 40px 80px -40px rgba(31,27,22,0.22); overflow: hidden">
+<div style="padding: 36px 40px 28px">
+<div style="font-size: 13px; color: #7b7266">welcome.pdf</div>
+<div style="margin-top: 8px; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 600; letter-spacing: -0.01em">Welcome to Lektor</div>
+<p id="demo-text" style="margin: 20px 0 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; line-height: 1.8; color: #1f1b16">
+<span class="s read">Lektor reads anything out loud, and it never leaves your computer.</span> <span class="s read">There is no account to create and no subscription to cancel.</span> <span class="s on">The voice you would hear is generated on your own machine.</span> <span class="s">Drop a PDF, an EPUB or a web page onto the window.</span> <span class="s">The sentence being read is highlighted, so you can follow along.</span> <span class="s">Click any sentence to jump straight to it.</span>
+</p>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-top: 1px solid rgba(31,27,22,0.08); background: #f7f4ee">
+<button type="button" id="demo-toggle" aria-label="Pause the demo" style="flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #1f1b16; color: #f7f4ee; cursor: pointer">
+<span class="i-pause"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="5" height="18" rx="1" fill="currentColor"/><rect x="14" y="3" width="5" height="18" rx="1" fill="currentColor"/></svg></span>
+<span class="i-play" hidden><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor"/></svg></span>
+</button>
+<div style="flex: 1 1 auto; min-width: 0">
+<div style="height: 3px; border-radius: 2px; background: rgba(31,27,22,0.1)"><div style="height: 3px; border-radius: 2px; background: #1f1b16; transition: width 300ms cubic-bezier(0.22,1,0.36,1); width: 50%" id="demo-bar"></div></div>
+<div style="margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #6e655a; font-variant-numeric: tabular-nums"><span id="demo-pos">Sentence 3 of 6</span><span>Heart · 1×</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Product view -->
+<section style="max-width: 1160px; margin: 0 auto; padding: 0 32px 96px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; margin-bottom: 24px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; font-size: 28px; letter-spacing: -0.01em">The desktop app</h2>
+<p style="margin: 0; font-size: 15px; color: #6e655a">Your library on the left, the page in the middle, the player at the bottom</p>
+</div>
+<div style="border-radius: 16px; border: 1px solid rgba(31,27,22,0.1); background: #fdfbf7; box-shadow: 0 8px 24px rgba(31,27,22,0.06); overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid rgba(31,27,22,0.08); background: #efe9df">
+<span style="width: 12px; height: 12px; border-radius: 50%; background: rgba(31,27,22,0.14)"></span>
+<span style="width: 12px; height: 12px; border-radius: 50%; background: rgba(31,27,22,0.14)"></span>
+<span style="width: 12px; height: 12px; border-radius: 50%; background: rgba(31,27,22,0.14)"></span>
+</div>
+<img src="assets/screenshot.webp" width="1600" height="1000" loading="lazy" alt="Lektor reading a document aloud, with the current sentence highlighted in yellow" style="display: block; width: 100%; height: auto">
+</div>
+</section>
+
+<!-- Facts -->
+<section style="border-top: 1px solid rgba(31,27,22,0.08); border-bottom: 1px solid rgba(31,27,22,0.08)">
+<div style="max-width: 1160px; margin: 0 auto; padding: 24px 32px; display: flex; flex-wrap: wrap; gap: 12px 40px; font-size: 15px; color: #5e554a">
+<span><span style="color: #1f1b16; font-weight: 500">Kokoro-82M</span> voice model</span>
+<span>Runs on your <span style="color: #1f1b16; font-weight: 500">GPU or CPU</span></span>
+<span><span style="color: #1f1b16; font-weight: 500">14</span> English voices, US and UK</span>
+<span>PDF, EPUB, TXT, Markdown, HTML and web pages</span>
+<span><span style="color: #1f1b16; font-weight: 500">MP3</span> export</span>
+</div>
+</section>
+
+<!-- Features -->
+<section id="features" style="max-width: 1160px; margin: 0 auto; padding: 128px 32px 64px; display: flex; flex-wrap: wrap; gap: 48px 64px">
+<div style="flex: 1 1 320px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; font-size: clamp(34px, 4.2vw, 48px); line-height: 1.1; letter-spacing: -0.02em">Open a file and press play</h2>
+<p style="margin: 20px 0 0; max-width: 400px; font-size: 17px; line-height: 1.6; color: #5e554a">It works with the documents you already have, and it remembers where you stopped in each one.</p>
+</div>
+<div style="flex: 2 1 520px; border-top: 1px solid rgba(31,27,22,0.1)">
+<div style="display: flex; gap: 16px; padding: 24px 0; border-bottom: 1px solid rgba(31,27,22,0.1)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7b7266" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4"/></svg>
+<div>
+<h3 style="margin: 0; font-size: 18px; font-weight: 500">Reads what you already have</h3>
+<p style="margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: #5e554a">Drag in a PDF, EPUB, text or Markdown file, paste text, or give it the address of a web page.</p>
+</div>
+</div>
+<div style="display: flex; gap: 16px; padding: 24px 0; border-bottom: 1px solid rgba(31,27,22,0.1)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7b7266" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+<div>
+<h3 style="margin: 0; font-size: 18px; font-weight: 500">Follow along as it reads</h3>
+<p style="margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: #5e554a">The sentence being read is highlighted and kept in view. Click a sentence to jump to it, press <kbd>Space</kbd> to pause, and use <kbd>←</kbd> <kbd>→</kbd> to move one sentence back or forward.</p>
+</div>
+</div>
+<div style="display: flex; gap: 16px; padding: 24px 0; border-bottom: 1px solid rgba(31,27,22,0.1)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7b7266" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+<div>
+<h3 style="margin: 0; font-size: 18px; font-weight: 500">Turns a document into an audiobook</h3>
+<p style="margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: #5e554a">Export the whole thing as one MP3 and listen to it away from the screen.</p>
+</div>
+</div>
+<div style="display: flex; gap: 16px; padding: 24px 0; border-bottom: 1px solid rgba(31,27,22,0.1)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7b7266" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+<div>
+<h3 style="margin: 0; font-size: 18px; font-weight: 500">Stays on your computer</h3>
+<p style="margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: #5e554a">Lektor has no server and sends no usage data. Your documents and your library are stored locally.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- How it works -->
+<section id="how" style="max-width: 1160px; margin: 0 auto; padding: 64px 32px 128px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; font-size: clamp(34px, 4.2vw, 48px); line-height: 1.1; letter-spacing: -0.02em; max-width: 720px">The voice is made on your computer, one sentence at a time</h2>
+<div style="margin-top: 56px; display: flex; flex-wrap: wrap; gap: 32px">
+
+<div style="flex: 1 1 300px; min-width: 0">
+<div aria-hidden="true" style="height: 168px; box-sizing: border-box; padding: 24px; border-radius: 16px; border: 1px solid rgba(31,27,22,0.1); background: #fdfbf7; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7b7266"><span style="padding: 2px 6px; border: 1px solid rgba(31,27,22,0.14); border-radius: 4px">PDF</span>chapter-3.pdf</div>
+<div style="height: 8px; width: 92%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div>
+<div style="height: 8px; width: 100%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div>
+<div style="height: 8px; width: 84%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div>
+<div style="height: 8px; width: 96%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div>
+<div style="height: 8px; width: 60%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div>
+</div>
+<div style="margin-top: 20px; font-size: 14px; color: #6e655a">Step 1</div>
+<h3 style="margin: 6px 0 0; font-size: 18px; font-weight: 500">Open a document</h3>
+<p style="margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: #5e554a">Lektor pulls the text out of the file or page.</p>
+</div>
+
+<div style="flex: 1 1 300px; min-width: 0">
+<div aria-hidden="true" style="height: 168px; box-sizing: border-box; padding: 24px; border-radius: 16px; border: 1px solid rgba(31,27,22,0.1); background: #fdfbf7; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 16px; font-size: 12px; color: #7b7266; font-variant-numeric: tabular-nums">1</span><div style="height: 8px; flex: 0 1 78%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 16px; font-size: 12px; color: #7b7266; font-variant-numeric: tabular-nums">2</span><div style="height: 8px; flex: 0 1 92%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 16px; font-size: 12px; color: #7b7266; font-variant-numeric: tabular-nums">3</span><div style="height: 8px; flex: 0 1 56%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 16px; font-size: 12px; color: #7b7266; font-variant-numeric: tabular-nums">4</span><div style="height: 8px; flex: 0 1 86%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 16px; font-size: 12px; color: #7b7266; font-variant-numeric: tabular-nums">5</span><div style="height: 8px; flex: 0 1 70%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div></div>
+</div>
+<div style="margin-top: 20px; font-size: 14px; color: #6e655a">Step 2</div>
+<h3 style="margin: 6px 0 0; font-size: 18px; font-weight: 500">It splits it into sentences</h3>
+<p style="margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: #5e554a">Short pieces are quick to voice, so playback starts fast and never waits.</p>
+</div>
+
+<div style="flex: 1 1 300px; min-width: 0">
+<div aria-hidden="true" style="height: 168px; box-sizing: border-box; padding: 24px; border-radius: 16px; border: 1px solid rgba(31,27,22,0.1); background: #fdfbf7; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="height: 8px; width: 78%; border-radius: 4px; background: rgba(31,27,22,0.07)"></div>
+<div style="height: 12px; width: 92%; border-radius: 3px; background: #fde59a"></div>
+<div style="height: 8px; width: 56%; border-radius: 4px; background: rgba(31,27,22,0.12)"></div>
+</div>
+<svg width="100%" height="36" viewBox="0 0 220 36" preserveAspectRatio="none"><g fill="#1f1b16"><rect x="0" y="14" width="4" height="8" rx="2"/><rect x="10" y="9" width="4" height="18" rx="2"/><rect x="20" y="4" width="4" height="28" rx="2"/><rect x="30" y="11" width="4" height="14" rx="2"/><rect x="40" y="6" width="4" height="24" rx="2"/><rect x="50" y="12" width="4" height="12" rx="2"/><rect x="60" y="2" width="4" height="32" rx="2"/><rect x="70" y="9" width="4" height="18" rx="2"/><rect x="80" y="13" width="4" height="10" rx="2"/><rect x="90" y="7" width="4" height="22" rx="2"/><rect x="100" y="11" width="4" height="14" rx="2"/></g><g fill="rgba(31,27,22,0.16)"><rect x="110" y="5" width="4" height="26" rx="2"/><rect x="120" y="10" width="4" height="16" rx="2"/><rect x="130" y="13" width="4" height="10" rx="2"/><rect x="140" y="6" width="4" height="24" rx="2"/><rect x="150" y="9" width="4" height="18" rx="2"/><rect x="160" y="14" width="4" height="8" rx="2"/><rect x="170" y="8" width="4" height="20" rx="2"/><rect x="180" y="11" width="4" height="14" rx="2"/><rect x="190" y="5" width="4" height="26" rx="2"/><rect x="200" y="12" width="4" height="12" rx="2"/><rect x="210" y="15" width="4" height="6" rx="2"/></g></svg>
+</div>
+<div style="margin-top: 20px; font-size: 14px; color: #6e655a">Step 3</div>
+<h3 style="margin: 6px 0 0; font-size: 18px; font-weight: 500">A local model reads it to you</h3>
+<p style="margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: #5e554a">Kokoro-82M runs on your GPU or CPU a few sentences ahead, and the one you hear is highlighted.</p>
+</div>
+
+</div>
+</section>
+
+<!-- Comparison -->
+<section id="compare" style="background: #efe9df">
+<div style="max-width: 1160px; margin: 0 auto; padding: 128px 32px">
+<h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; font-size: clamp(34px, 4.2vw, 48px); line-height: 1.1; letter-spacing: -0.02em; max-width: 720px">Lektor and Speechify</h2>
+<p style="margin: 20px 0 0; max-width: 576px; font-size: 17px; line-height: 1.6; color: #5e554a">Speechify has many more features today. Lektor covers the part most people use, reading text aloud, without the subscription and without sending your text anywhere.</p>
+<div style="margin-top: 48px; overflow-x: auto; border: 1px solid rgba(31,27,22,0.1); border-radius: 16px; background: #fdfbf7">
+<table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; text-align: left">
+<thead>
+<tr>
+<th scope="col" style="padding: 16px 24px; font-weight: 400; color: #7b7266; border-bottom: 1px solid rgba(31,27,22,0.1)">Feature</th>
+<th scope="col" style="padding: 16px 24px; font-weight: 500; border-bottom: 1px solid rgba(31,27,22,0.1)">Lektor</th>
+<th scope="col" style="padding: 16px 24px; font-weight: 500; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.1)">Speechify Premium</th>
+</tr>
+</thead>
+<tbody>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Price</th><td style="padding: 14px 24px; font-weight: 500; border-bottom: 1px solid rgba(31,27,22,0.06)">Free</td><td style="padding: 14px 24px; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06); font-variant-numeric: tabular-nums">$139 a year or $29 a month</td></tr>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Account</th><td style="padding: 14px 24px; font-weight: 500; border-bottom: 1px solid rgba(31,27,22,0.06)">Not needed</td><td style="padding: 14px 24px; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Required</td></tr>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Where speech is made</th><td style="padding: 14px 24px; font-weight: 500; border-bottom: 1px solid rgba(31,27,22,0.06)">On your computer</td><td style="padding: 14px 24px; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">In their cloud</td></tr>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Without internet</th><td style="padding: 14px 24px; font-weight: 500; border-bottom: 1px solid rgba(31,27,22,0.06)">Always, after first launch</td><td style="padding: 14px 24px; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Downloaded content only</td></tr>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">MP3 export</th><td style="padding: 14px 24px; font-weight: 500; border-bottom: 1px solid rgba(31,27,22,0.06)">Yes</td><td style="padding: 14px 24px; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Yes</td></tr>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Source code</th><td style="padding: 14px 24px; font-weight: 500; border-bottom: 1px solid rgba(31,27,22,0.06)">Open, MIT license</td><td style="padding: 14px 24px; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Closed</td></tr>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">Languages</th><td style="padding: 14px 24px; border-bottom: 1px solid rgba(31,27,22,0.06)">English, more planned</td><td style="padding: 14px 24px; color: #5e554a; border-bottom: 1px solid rgba(31,27,22,0.06)">60+</td></tr>
+<tr><th scope="row" style="padding: 14px 24px; font-weight: 400; color: #5e554a">Mobile apps</th><td style="padding: 14px 24px">Not yet</td><td style="padding: 14px 24px; color: #5e554a">Yes</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 16px 0 0; font-size: 13px; color: #6e655a">Speechify pricing as listed on its website in 2026. Speechify is a trademark of its owner. Lektor is not affiliated with it.</p>
+</div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" style="max-width: 1160px; margin: 0 auto; padding: 128px 32px; display: flex; flex-wrap: wrap; gap: 32px 64px">
+<h2 style="margin: 0; flex: 1 1 280px; font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; font-size: clamp(34px, 4.2vw, 48px); line-height: 1.1; letter-spacing: -0.02em">Questions</h2>
+<div style="flex: 2 1 520px; border-top: 1px solid rgba(31,27,22,0.1)">
+<details style="border-bottom: 1px solid rgba(31,27,22,0.1); padding: 20px 0" open>
+<summary style="font-size: 18px; font-weight: 500">Is it really free?</summary>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.65; color: #5e554a">Yes. Lektor is open source under the MIT license. There is no paid plan, no trial and no account.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(31,27,22,0.1); padding: 20px 0">
+<summary style="font-size: 18px; font-weight: 500">Does it need the internet?</summary>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.65; color: #5e554a">Only once. The first launch downloads the voice model, about 90 MB, or 330 MB for the faster GPU version. After that Lektor works with Wi-Fi off. Reading a web page by its address still needs a connection.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(31,27,22,0.1); padding: 20px 0">
+<summary style="font-size: 18px; font-weight: 500">Which systems does it run on?</summary>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.65; color: #5e554a">Windows and macOS. The Linux build is experimental. On Linux you can <a href="https://github.com/foldnine/lektor#run-from-source">run the web version from source</a> in Chrome or Firefox.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(31,27,22,0.1); padding: 20px 0">
+<summary style="font-size: 18px; font-weight: 500">Which languages can it read?</summary>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.65; color: #5e554a">English today, with US and UK voices. The Kokoro model also supports Spanish, French, Italian, Portuguese, Hindi, Japanese and Chinese, and they are on the roadmap.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(31,27,22,0.1); padding: 20px 0">
+<summary style="font-size: 18px; font-weight: 500">Can I use the MP3s however I like?</summary>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.65; color: #5e554a">The voice model is released under the Apache 2.0 license. The text you convert is yours, so the usual rules about the documents themselves still apply.</p>
+</details>
+</div>
+</section>
+
+<!-- Closing -->
+<section style="max-width: 1160px; margin: 0 auto; padding: 0 32px 128px">
+<div style="box-sizing: border-box; padding: 80px 48px; border-radius: 16px; background: #1c1a18; color: #efe9de; display: flex; flex-wrap: wrap; align-items: center; gap: 32px 48px">
+<h2 style="margin: 0; flex: 1 1 420px; font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.1; letter-spacing: -0.02em">Let your reading list read itself to you</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="https://github.com/foldnine/lektor/releases/latest" style="display: flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 10px; background: #fde59a; color: #1f1b16; text-decoration: none; font-size: 16px; font-weight: 500">Download Lektor</a>
+<a href="https://github.com/foldnine/lektor" style="display: flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid rgba(239,233,222,0.24); color: #efe9de; text-decoration: none; font-size: 16px; font-weight: 500">View on GitHub</a>
+</div>
+</div>
+</section>
+
+<!-- Footer -->
+<footer style="border-top: 1px solid rgba(31,27,22,0.08)">
+<div style="max-width: 1160px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; font-size: 14px; color: #6e655a">
+<span style="display: flex; align-items: center; gap: 8px; color: #1f1b16"><img src="assets/logo.svg" alt="" style="width: 20px; height: 20px"><span style="font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 16px">Lektor</span></span>
+<span style="flex: 1 1 auto">MIT license, made by <a href="https://foldnine.dev">FoldNine</a></span>
+<a href="https://github.com/foldnine/lektor">GitHub</a>
+<a href="https://github.com/foldnine/lektor/issues">Report an issue</a>
+<a href="https://github.com/foldnine/lektor/releases">Releases</a>
+</div>
+</footer>
+
+</div>
+<script>
+(function () {
+  var spans = document.querySelectorAll('#demo-text .s');
+  var bar = document.getElementById('demo-bar');
+  var pos = document.getElementById('demo-pos');
+  var btn = document.getElementById('demo-toggle');
+  var iPause = btn.querySelector('.i-pause');
+  var iPlay = btn.querySelector('.i-play');
+  var n = spans.length, i = 2, timer = null;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function render() {
+    spans.forEach(function (s, k) {
+      s.classList.toggle('on', k === i);
+      s.classList.toggle('read', k < i);
+    });
+    bar.style.width = Math.round((i + 1) / n * 100) + '%';
+    pos.textContent = 'Sentence ' + (i + 1) + ' of ' + n;
+  }
+  function setPlaying(on) {
+    iPause.hidden = !on;
+    iPlay.hidden = on;
+    btn.setAttribute('aria-label', on ? 'Pause the demo' : 'Play the demo');
+  }
+  function start() {
+    if (timer) return;
+    timer = setInterval(function () { i = (i + 1) % n; render(); }, 2600);
+    setPlaying(true);
+  }
+  function stop() {
+    clearInterval(timer); timer = null;
+    setPlaying(false);
+  }
+  btn.addEventListener('click', function () { timer ? stop() : start(); });
+  spans.forEach(function (s, k) { s.addEventListener('click', function () { i = k; render(); }); s.style.cursor = 'pointer'; });
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (mq.matches) stop(); });
+  render();
+  if (mq && mq.matches) setPlaying(false); else start();
+})();
+</script>
+</body>
+</html>
