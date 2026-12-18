@@ -227,9 +227,7 @@ export default function App() {
       {/* Sidebar */}
       <aside className="flex w-72 shrink-0 flex-col border-r border-ink-100 bg-paper-100">
         <div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900 text-paper-50">
-            <Icon name="wave" className="h-4.5 w-4.5" />
-          </div>
+          <img src="/favicon.svg" alt="" className="h-8 w-8" />
           <div>
             <div className="font-serif text-xl leading-none font-semibold tracking-tight">Lektor</div>
             <div className="mt-1 text-[11px] text-ink-500">Reads aloud · 100% offline</div>

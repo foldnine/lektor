@@ -14,7 +14,6 @@ const PATHS: Record<string, React.ReactNode> = {
   link: <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />,
   download: <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
-  wave: <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />,
 };
 
 export function Icon({ name, className }: { name: string; className?: string }) {
