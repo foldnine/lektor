@@ -1,8 +1,11 @@
 <div align="center">
 
-<img src="public/favicon.svg" width="72" alt="Lektor" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-wordmark-dark.svg" />
+  <img src="docs/logo-wordmark-light.svg" alt="Lektor" width="280" />
+</picture>
 
-# Lektor
+<br />
 
 **An open-source Speechify alternative that runs 100% on your machine.**
 Listen to PDFs, EPUBs, web pages and your own text with natural AI voices.
