@@ -11,6 +11,8 @@
 Listen to PDFs, EPUBs, web pages and your own text with natural AI voices.
 No account. No subscription. Your documents never leave your computer.
 
+**Website: [lektor.foldnine.dev](https://lektor.foldnine.dev)**
+
 [Download](https://github.com/foldnine/lektor/releases/latest) · [Features](#features) · [How it works](#how-it-works) · [Roadmap](#roadmap)
 
 <img src="docs/screenshot.png" alt="Lektor reading a document aloud, with the current sentence highlighted" width="860" />
