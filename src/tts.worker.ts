@@ -1,0 +1,120 @@
+/// <reference lib="webworker" />
+import { KokoroTTS } from "kokoro-js";
+import { env } from "@huggingface/transformers";
+// Bundle the ONNX runtime with the app so nothing loads from a CDN.
+import ortMjs from "../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs?url";
+import ortWasm from "../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url";
+
+env.backends.onnx.wasm!.wasmPaths = { mjs: ortMjs, wasm: ortWasm };
+
+// WebKitGTK (Linux desktop app) stalls with multi-threaded WASM; run single-threaded there.
+const ua = self.navigator.userAgent;
+if (/Linux/.test(ua) && /AppleWebKit/.test(ua) && !/Chrome|Chromium/.test(ua)) {
+  env.backends.onnx.wasm!.numThreads = 1;
+}
+
+const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
+
+export type WorkerIn =
+  | { type: "load" }
+  | { type: "generate"; id: number; text: string; voice: string; speed: number }
+  | { type: "cancel"; ids?: number[] };
+
+export type WorkerOut =
+  | { type: "progress"; loaded: number; total: number }
+  | { type: "status"; text: string }
+  | { type: "ready"; device: string }
+  | { type: "audio"; id: number; audio: Float32Array; sampleRate: number }
+  | { type: "error"; id?: number; message: string };
+
+let tts: KokoroTTS | null = null;
+let loading: Promise<void> | null = null;
+const queue: Extract<WorkerIn, { type: "generate" }>[] = [];
+let busy = false;
+const post = (m: WorkerOut, transfer: Transferable[] = []) => self.postMessage(m, transfer);
+
+type Adapter = {
+  isFallbackAdapter?: boolean;
+  info?: { vendor?: string; architecture?: string; description?: string; isFallbackAdapter?: boolean };
+};
+
+async function pickDevice(): Promise<"webgpu" | "wasm"> {
+  try {
+    const gpu = (self.navigator as unknown as { gpu?: { requestAdapter(): Promise<Adapter | null> } }).gpu;
+    const adapter = gpu ? await gpu.requestAdapter() : null;
+    if (!adapter) return "wasm";
+    const info = adapter.info ?? {};
+    const label = `${info.vendor ?? ""} ${info.architecture ?? ""} ${info.description ?? ""}`;
+    // Software "GPUs" (llvmpipe, SwiftShader) are far slower than WASM on the CPU.
+    if (adapter.isFallbackAdapter || info.isFallbackAdapter || /llvmpipe|lavapipe|swiftshader|software/i.test(label)) {
+      return "wasm";
+    }
+    return "webgpu";
+  } catch {
+    return "wasm";
+  }
+}
+
+function load() {
+  loading ??= (async () => {
+    const device = await pickDevice();
+    const t0 = performance.now();
+    post({ type: "status", text: `Starting voice engine (${device === "webgpu" ? "GPU" : "CPU"})…` });
+    const files = new Map<string, { loaded: number; total: number }>();
+    tts = await KokoroTTS.from_pretrained(MODEL, {
+      dtype: device === "webgpu" ? "fp32" : "q8",
+      device,
+      progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
+        if (p.status !== "progress" || !p.file) return;
+        files.set(p.file, { loaded: p.loaded ?? 0, total: p.total ?? 0 });
+        let loaded = 0;
+        let total = 0;
+        files.forEach((f) => ((loaded += f.loaded), (total += f.total)));
+        post({ type: "progress", loaded, total });
+      },
+    });
+    post({ type: "status", text: `Warming up (${Math.round(performance.now() - t0)} ms)…` });
+    await tts.generate("Ready.", { voice: "af_heart" });
+    post({ type: "ready", device });
+  })().catch((e) => {
+    loading = null;
+    post({ type: "error", message: `Couldn't load the voice model: ${e?.message ?? e}` });
+    throw e;
+  });
+  return loading;
+}
+
+async function pump() {
+  if (busy) return;
+  busy = true;
+  try {
+    while (queue.length) {
+      const job = queue.shift()!;
+      try {
+        await load();
+        const out = await tts!.generate(job.text, { voice: job.voice as never, speed: job.speed });
+        const audio = out.audio as Float32Array;
+        post({ type: "audio", id: job.id, audio, sampleRate: out.sampling_rate }, [audio.buffer]);
+      } catch (e) {
+        post({ type: "error", id: job.id, message: String((e as Error)?.message ?? e) });
+      }
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+self.onmessage = (e: MessageEvent<WorkerIn>) => {
+  const msg = e.data;
+  if (msg.type === "load") load().catch(() => {});
+  else if (msg.type === "generate") {
+    queue.push(msg);
+    pump();
+  } else if (msg.type === "cancel") {
+    if (!msg.ids) queue.length = 0;
+    else {
+      const drop = new Set(msg.ids);
+      for (let i = queue.length - 1; i >= 0; i--) if (drop.has(queue[i].id)) queue.splice(i, 1);
+    }
+  }
+};

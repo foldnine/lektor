@@ -1,0 +1,614 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Engine } from "./lib/engine";
+import { Player, type PlayerState } from "./lib/player";
+import { flatten, segment } from "./lib/sentences";
+import { deleteDoc, listDocs, loadPrefs, putDoc, savePrefs, type Doc, type Prefs } from "./lib/store";
+import { importFile, importPasted, importUrl, type ImportedDoc } from "./lib/importers";
+import { exportMp3 } from "./lib/exporter";
+import { saveFile } from "./lib/platform";
+import { SPEEDS, VOICES } from "./lib/voices";
+import { SAMPLE } from "./lib/sample";
+import { Icon } from "./Icon";
+
+type ModelState = {
+  status: "loading" | "ready" | "error";
+  loaded: number;
+  total: number;
+  message?: string;
+  device?: string;
+};
+type Modal = null | "paste" | "url";
+
+const ACCEPT = ".pdf,.epub,.txt,.md,.markdown,.html,.htm";
+
+// One engine (one web worker, one copy of the model) for the whole app.
+const sharedEngine = new Engine();
+
+export default function App() {
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const [doc, setDoc] = useState<Doc | null>(null);
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  const [model, setModel] = useState<ModelState>({ status: "loading", loaded: 0, total: 0 });
+  const [player, setPlayer] = useState<PlayerState>({ index: 0, playing: false, buffering: false });
+  const [modal, setModal] = useState<Modal>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [exporting, setExporting] = useState<{ done: number; total: number } | null>(null);
+  const exportAbort = useRef<AbortController | null>(null);
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
+
+  const engine = sharedEngine;
+  useEffect(
+    () =>
+      engine.subscribe({
+        progress: (loaded, total) => setModel((m) => ({ ...m, loaded, total })),
+        status: (message) => setModel((m) => ({ ...m, message })),
+        ready: (device) => setModel((m) => ({ ...m, status: "ready", device })),
+        error: (message) => setModel((m) => ({ ...m, status: "error", message })),
+      }),
+    [engine],
+  );
+  const playerRef = useRef<Player | null>(null);
+  playerRef.current ??= new Player(engine, () => prefsRef.current, setPlayer);
+  const p = playerRef.current;
+
+  const paragraphs = useMemo(() => (doc ? segment(doc.text) : []), [doc?.id, doc?.text]);
+  const sentences = useMemo(() => flatten(paragraphs), [paragraphs]);
+
+  useEffect(() => {
+    engine.load();
+    listDocs().then(setDocs).catch(() => {});
+  }, [engine]);
+
+  // Load sentences into the player when the document changes.
+  useEffect(() => {
+    p.setSentences(sentences, doc?.position ?? 0);
+  }, [sentences]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Persist reading position.
+  useEffect(() => {
+    if (!doc || doc.position === player.index) return;
+    const t = setTimeout(() => {
+      const next = { ...doc, position: player.index };
+      setDoc(next);
+      putDoc(next).catch(() => {});
+      setDocs((all) => all.map((d) => (d.id === next.id ? next : d)));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [player.index]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the active sentence in view.
+  useEffect(() => {
+    document
+      .querySelector(`[data-sid="${player.index}"]`)
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [player.index, doc?.id]);
+
+  const updatePrefs = (patch: Partial<Prefs>) => {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    prefsRef.current = next;
+    savePrefs(next);
+    p.invalidate();
+  };
+
+  const openDoc = useCallback(
+    async (d: Doc) => {
+      p.stop();
+      const opened = { ...d, openedAt: Date.now() };
+      setDoc(opened);
+      await putDoc(opened).catch(() => {});
+      setDocs(await listDocs());
+    },
+    [p],
+  );
+
+  const addDoc = useCallback(
+    async (imported: ImportedDoc) => {
+      if (!imported.text.trim()) throw new Error("No readable text found in that document.");
+      const now = Date.now();
+      const total = flatten(segment(imported.text)).length;
+      const d: Doc = { id: crypto.randomUUID(), ...imported, position: 0, total, createdAt: now, openedAt: now };
+      await openDoc(d);
+    },
+    [openDoc],
+  );
+
+  const run = useCallback(async (label: string, fn: () => Promise<void>) => {
+    setError(null);
+    setBusy(label);
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message || String(e));
+    } finally {
+      setBusy(null);
+    }
+  }, []);
+
+  const handleFiles = useCallback(
+    (files: FileList | File[]) => {
+      const list = Array.from(files);
+      if (!list.length) return;
+      run(`Opening ${list[0].name}…`, async () => {
+        for (const f of list) await addDoc(await importFile(f));
+      });
+    },
+    [addDoc, run],
+  );
+
+  const removeDoc = async (id: string) => {
+    await deleteDoc(id);
+    if (doc?.id === id) {
+      p.stop();
+      setDoc(null);
+    }
+    setDocs(await listDocs());
+  };
+
+  const startExport = () => {
+    if (!doc) return;
+    const ctrl = new AbortController();
+    exportAbort.current = ctrl;
+    setExporting({ done: 0, total: sentences.length });
+    run("", async () => {
+      try {
+        const mp3 = await exportMp3(
+          engine,
+          paragraphs,
+          prefs.voice,
+          prefs.speed,
+          (done, total) => setExporting({ done, total }),
+          ctrl.signal,
+        );
+        const name = `${doc.title.replace(/[^\p{L}\p{N} _.-]+/gu, "").trim() || "lektor"}.mp3`;
+        await saveFile(name, mp3, "audio/mpeg");
+      } catch (e) {
+        if ((e as Error).name !== "AbortError" && !ctrl.signal.aborted) throw e;
+      } finally {
+        setExporting(null);
+      }
+    });
+  };
+
+  // Keyboard shortcuts.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (modal || t.closest("input, textarea, select")) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        p.toggle();
+      } else if (e.key === "ArrowRight") p.seek(p.state.index + 1);
+      else if (e.key === "ArrowLeft") p.seek(p.state.index - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [p, modal]);
+
+  // Drag & drop anywhere.
+  useEffect(() => {
+    let depth = 0;
+    const enter = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes("Files")) return;
+      depth++;
+      setDragging(true);
+    };
+    const leave = () => {
+      depth = Math.max(0, depth - 1);
+      if (!depth) setDragging(false);
+    };
+    const over = (e: DragEvent) => e.preventDefault();
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      if (e.dataTransfer?.files.length) handleFiles(e.dataTransfer.files);
+    };
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", drop);
+    };
+  }, [handleFiles]);
+
+  const fileInput = useRef<HTMLInputElement>(null);
+  const progress = sentences.length ? (player.index + 1) / sentences.length : 0;
+
+  return (
+    <div className="flex h-full">
+      {/* Sidebar */}
+      <aside className="flex w-72 shrink-0 flex-col border-r border-ink-100 bg-paper-100">
+        <div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
+          <div className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900 text-paper-50">
+            <Icon name="wave" className="h-4.5 w-4.5" />
+          </div>
+          <div>
+            <div className="font-serif text-xl leading-none font-semibold tracking-tight">Lektor</div>
+            <div className="mt-1 text-[11px] text-ink-500">Reads aloud · 100% offline</div>
+          </div>
+        </div>
+
+        <div className="space-y-1 px-3">
+          <SideButton icon="file" onClick={() => fileInput.current?.click()}>
+            Open file
+          </SideButton>
+          <SideButton icon="clipboard" onClick={() => setModal("paste")}>
+            Paste text
+          </SideButton>
+          <SideButton icon="link" onClick={() => setModal("url")}>
+            From a web page
+          </SideButton>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={ACCEPT}
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files) handleFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </div>
+
+        <div className="mt-6 px-5 text-[11px] font-medium tracking-wider text-ink-400 uppercase">Library</div>
+        <div className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
+          {docs.length === 0 && <div className="px-2 py-3 text-sm text-ink-400">Nothing here yet.</div>}
+          {docs.map((d) => {
+            const pct = d.position ? Math.round(((d.position + 1) / Math.max(1, d.total)) * 100) : 0;
+            return (
+              <div
+                key={d.id}
+                className={`group flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 ${
+                  doc?.id === d.id ? "bg-paper-200" : "hover:bg-paper-200/60"
+                }`}
+                onClick={() => openDoc(d)}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{d.title}</div>
+                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink-100">
+                    <div className="h-full bg-accent-500" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+                <button
+                  title="Remove"
+                  className="rounded p-1 text-ink-400 opacity-0 group-hover:opacity-100 hover:bg-ink-100 hover:text-ink-700"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeDoc(d.id);
+                  }}
+                >
+                  <Icon name="x" className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <ModelBadge model={model} />
+      </aside>
+
+      {/* Main */}
+      <main className="flex min-w-0 flex-1 flex-col bg-paper-50">
+        {error && (
+          <div className="flex items-center gap-3 border-b border-red-200 bg-red-50 px-6 py-2.5 text-sm text-red-800">
+            <span className="flex-1">{error}</span>
+            <button onClick={() => setError(null)} className="text-red-600 hover:text-red-900">
+              <Icon name="x" className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+        {busy && (
+          <div className="border-b border-ink-100 bg-paper-100 px-6 py-2 text-sm text-ink-600">{busy}</div>
+        )}
+
+        <div className="flex-1 overflow-y-auto">
+          {doc ? (
+            <article className="mx-auto max-w-[44rem] px-8 pt-14 pb-40">
+              <h1 className="font-serif text-4xl leading-tight font-semibold tracking-tight">{doc.title}</h1>
+              <div className="mt-2 mb-10 truncate text-sm text-ink-400">
+                {doc.source} · {sentences.length} sentences · ~{Math.max(1, Math.round(doc.text.split(/\s+/).length / 160 / prefs.speed))} min
+              </div>
+              <div className="font-serif text-[1.2rem] leading-[1.85] text-ink-800">
+                {paragraphs.map((para, pi) => (
+                  <p key={pi} className="mb-6">
+                    {para.sentences.map((s) => (
+                      <span
+                        key={s.id}
+                        data-sid={s.id}
+                        onClick={() => p.play(s.id)}
+                        className={`cursor-pointer rounded-[3px] transition-colors duration-200 ${
+                          s.id === player.index
+                            ? "bg-accent-200 box-decoration-clone px-0.5 text-ink-950"
+                            : s.id < player.index
+                              ? "text-ink-500 hover:bg-paper-200"
+                              : "hover:bg-paper-200"
+                        }`}
+                      >
+                        {s.text}{" "}
+                      </span>
+                    ))}
+                  </p>
+                ))}
+              </div>
+            </article>
+          ) : (
+            <Empty
+              onOpen={() => fileInput.current?.click()}
+              onSample={() => run("", () => addDoc(SAMPLE))}
+            />
+          )}
+        </div>
+
+        {/* Player bar */}
+        {doc && (
+          <div className="border-t border-ink-100 bg-paper-50/95 backdrop-blur">
+            <div
+              className="group h-1.5 cursor-pointer bg-ink-100"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                p.seek(Math.floor(((e.clientX - r.left) / r.width) * sentences.length));
+              }}
+            >
+              <div className="h-full bg-accent-500 transition-[width]" style={{ width: `${progress * 100}%` }} />
+            </div>
+            <div className="flex items-center gap-4 px-6 py-3">
+              <div className="flex items-center gap-1">
+                <RoundButton title="Previous sentence (←)" onClick={() => p.seek(player.index - 1)}>
+                  <Icon name="prev" className="h-4 w-4" />
+                </RoundButton>
+                <button
+                  title="Play / pause (space)"
+                  disabled={model.status === "error"}
+                  onClick={() => p.toggle()}
+                  className="grid h-12 w-12 place-items-center rounded-full bg-ink-900 text-paper-50 shadow-sm transition hover:bg-ink-800 disabled:opacity-40"
+                >
+                  {player.playing && (player.buffering || model.status === "loading") ? (
+                    <Icon name="spinner" className="h-5 w-5 animate-spin" />
+                  ) : player.playing ? (
+                    <Icon name="pause" className="h-5 w-5" />
+                  ) : (
+                    <Icon name="play" className="ml-0.5 h-5 w-5" />
+                  )}
+                </button>
+                <RoundButton title="Next sentence (→)" onClick={() => p.seek(player.index + 1)}>
+                  <Icon name="next" className="h-4 w-4" />
+                </RoundButton>
+              </div>
+
+              <div className="min-w-0 flex-1 text-sm text-ink-500 tabular-nums">
+                {player.index + 1} / {sentences.length}
+              </div>
+
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-ink-400">Voice</span>
+                <select
+                  value={prefs.voice}
+                  onChange={(e) => updatePrefs({ voice: e.target.value })}
+                  className="rounded-md border border-ink-200 bg-white px-2 py-1.5"
+                >
+                  {VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} · {v.accent} {v.gender}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-ink-400">Speed</span>
+                <select
+                  value={prefs.speed}
+                  onChange={(e) => updatePrefs({ speed: Number(e.target.value) })}
+                  className="rounded-md border border-ink-200 bg-white px-2 py-1.5 tabular-nums"
+                >
+                  {SPEEDS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {exporting ? (
+                <button
+                  onClick={() => exportAbort.current?.abort()}
+                  className="flex items-center gap-2 rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm tabular-nums hover:bg-paper-100"
+                  title="Cancel export"
+                >
+                  <Icon name="spinner" className="h-4 w-4 animate-spin" />
+                  {Math.round((exporting.done / Math.max(1, exporting.total)) * 100)}%
+                  <Icon name="x" className="h-3.5 w-3.5 text-ink-400" />
+                </button>
+              ) : (
+                <button
+                  onClick={startExport}
+                  disabled={model.status === "error"}
+                  className="flex items-center gap-2 rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm hover:bg-paper-100 disabled:opacity-40"
+                  title="Export the whole document as an MP3 audiobook"
+                >
+                  <Icon name="download" className="h-4 w-4" />
+                  MP3
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {dragging && (
+        <div className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-2xl border-2 border-dashed border-accent-500 bg-paper-50/85">
+          <div className="font-serif text-2xl text-ink-800">Drop to read it aloud</div>
+        </div>
+      )}
+
+      {modal === "paste" && (
+        <TextModal
+          title="Paste text"
+          placeholder="Paste anything: an email, an article, your notes…"
+          multiline
+          submit="Read it"
+          onClose={() => setModal(null)}
+          onSubmit={(v) => run("", () => addDoc(importPasted(v)))}
+        />
+      )}
+      {modal === "url" && (
+        <TextModal
+          title="Read a web page"
+          placeholder="https://…"
+          submit="Fetch"
+          onClose={() => setModal(null)}
+          onSubmit={(v) => run(`Fetching ${v}…`, async () => addDoc(await importUrl(v.trim())))}
+        />
+      )}
+    </div>
+  );
+}
+
+function SideButton({ icon, children, onClick }: { icon: string; children: React.ReactNode; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink-700 hover:bg-paper-200"
+    >
+      <Icon name={icon} className="h-4 w-4 text-ink-500" />
+      {children}
+    </button>
+  );
+}
+
+function RoundButton({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      title={title}
+      onClick={onClick}
+      className="grid h-9 w-9 place-items-center rounded-full text-ink-600 hover:bg-paper-200"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ModelBadge({ model }: { model: ModelState }) {
+  if (model.status === "ready")
+    return (
+      <div className="flex items-center gap-2 border-t border-ink-100 px-5 py-3 text-xs text-ink-500">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Voice ready · on-device (
+        {model.device === "webgpu" ? "GPU" : "CPU"})
+      </div>
+    );
+  if (model.status === "error")
+    return <div className="border-t border-ink-100 px-5 py-3 text-xs text-red-700">{model.message}</div>;
+  const pct = model.total ? Math.round((model.loaded / model.total) * 100) : 0;
+  return (
+    <div className="border-t border-ink-100 px-5 py-3 text-xs text-ink-500">
+      <div className="flex justify-between">
+        <span>
+          {model.message ?? (model.total ? "Downloading voice model (one time)" : "Loading voice model…")}
+        </span>
+        {model.total > 0 && !model.message && <span className="tabular-nums">{pct}%</span>}
+      </div>
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink-100">
+        <div className="h-full bg-ink-700 transition-[width]" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function Empty({ onOpen, onSample }: { onOpen: () => void; onSample: () => void }) {
+  return (
+    <div className="grid h-full place-items-center px-8">
+      <div className="max-w-md text-center">
+        <h2 className="font-serif text-4xl leading-tight font-semibold tracking-tight">
+          Listen to anything.
+          <br />
+          <span className="text-ink-400">Nothing leaves your machine.</span>
+        </h2>
+        <p className="mt-4 text-ink-500">
+          Drop a PDF, EPUB, text file or web page here. Lektor reads it aloud with natural AI voices that run
+          entirely on your computer.
+        </p>
+        <div className="mt-8 flex justify-center gap-3">
+          <button
+            onClick={onOpen}
+            className="rounded-lg bg-ink-900 px-5 py-2.5 text-sm font-medium text-paper-50 hover:bg-ink-800"
+          >
+            Open a file
+          </button>
+          <button
+            onClick={onSample}
+            className="rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-medium hover:bg-paper-100"
+          >
+            Try a sample
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TextModal(props: {
+  title: string;
+  placeholder: string;
+  submit: string;
+  multiline?: boolean;
+  onClose: () => void;
+  onSubmit: (value: string) => void;
+}) {
+  const [value, setValue] = useState("");
+  const done = () => {
+    if (!value.trim()) return;
+    props.onSubmit(value);
+    props.onClose();
+  };
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/30 p-6" onClick={props.onClose}>
+      <div
+        className="w-full max-w-xl rounded-2xl bg-paper-50 p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") props.onClose();
+          if (e.key === "Enter" && (!props.multiline || e.metaKey || e.ctrlKey)) done();
+        }}
+      >
+        <h3 className="font-serif text-xl font-semibold">{props.title}</h3>
+        {props.multiline ? (
+          <textarea
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={props.placeholder}
+            className="mt-4 h-64 w-full resize-none rounded-lg border border-ink-200 bg-white p-3 text-sm outline-none focus:border-ink-400"
+          />
+        ) : (
+          <input
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={props.placeholder}
+            className="mt-4 w-full rounded-lg border border-ink-200 bg-white p-3 text-sm outline-none focus:border-ink-400"
+          />
+        )}
+        <div className="mt-4 flex justify-end gap-2">
+          <button onClick={props.onClose} className="rounded-lg px-4 py-2 text-sm text-ink-600 hover:bg-paper-200">
+            Cancel
+          </button>
+          <button
+            onClick={done}
+            className="rounded-lg bg-ink-900 px-4 py-2 text-sm font-medium text-paper-50 hover:bg-ink-800"
+          >
+            {props.submit}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
