@@ -63,7 +63,7 @@ Grab the installer for your system from [**Releases**](https://github.com/foldni
 | Windows | `Lektor_x.y.z_x64-setup.exe` |
 | Linux (experimental) | `.AppImage` / `.deb` |
 
-The first launch downloads the voice model once (about 90 MB, or 330 MB for the faster GPU version). After that, Lektor runs offline.
+The first launch downloads the voice model once (about 330 MB; low-end machines with fewer than 4 CPU threads get a smaller 90 MB version, which is slower). After that, Lektor runs offline.
 
 > **Linux note:** the Linux build uses WebKitGTK, which currently loads the voice model very slowly or not at all.
 > Until that's fixed, Linux users can run the web version locally (see below) in Chrome or Firefox.

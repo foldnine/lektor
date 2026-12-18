@@ -55,14 +55,29 @@ async function pickDevice(): Promise<"webgpu" | "wasm"> {
   }
 }
 
+/**
+ * fp32 is the fastest model on WASM too: ORT's int8 kernels are slow, so q8 runs
+ * ~1.8-2.5x slower than fp32 and fp16 slower still (measured on an i5-13400F).
+ * q8 is kept only for small machines, where the 330 MB fp32 model would strain
+ * memory. Leave numThreads at ORT's default (4): 8 threads was measurably slower
+ * on a hybrid P/E-core CPU.
+ */
+function pickDtype(device: "webgpu" | "wasm"): "fp32" | "q8" {
+  if (device === "webgpu") return "fp32";
+  const cores = self.navigator.hardwareConcurrency ?? 0;
+  const memory = (self.navigator as unknown as { deviceMemory?: number }).deviceMemory;
+  return cores >= 4 && (memory === undefined || memory >= 4) ? "fp32" : "q8";
+}
+
 function load() {
   loading ??= (async () => {
     const device = await pickDevice();
+    const dtype = pickDtype(device);
     const t0 = performance.now();
     post({ type: "status", text: `Starting voice engine (${device === "webgpu" ? "GPU" : "CPU"})…` });
     const files = new Map<string, { loaded: number; total: number }>();
     tts = await KokoroTTS.from_pretrained(MODEL, {
-      dtype: device === "webgpu" ? "fp32" : "q8",
+      dtype,
       device,
       progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
         if (p.status !== "progress" || !p.file) return;
