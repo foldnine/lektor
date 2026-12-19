@@ -230,6 +230,24 @@ export default function App() {
     };
   }, [p, doc, player.playing]);
 
+  // Highlight the word being spoken. A CSS highlight moves a range over the
+  // text, so the page doesn't re-render for every word.
+  useEffect(() => {
+    if (!("highlights" in CSS) || typeof Highlight === "undefined") return;
+    const stop = p.followSpokenWords((w) => {
+      const text = w && document.querySelector(`[data-sid="${w.index}"]`)?.firstChild;
+      if (!w || !(text instanceof Text)) return void CSS.highlights.delete("lektor-word");
+      const range = new Range();
+      range.setStart(text, Math.min(w.from, text.length));
+      range.setEnd(text, Math.min(w.to, text.length));
+      CSS.highlights.set("lektor-word", new Highlight(range));
+    });
+    return () => {
+      stop();
+      CSS.highlights.delete("lektor-word");
+    };
+  }, [p]);
+
   // Drag & drop anywhere.
   useEffect(() => {
     let depth = 0;

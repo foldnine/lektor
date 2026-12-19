@@ -1,6 +1,8 @@
 import type { WorkerIn, WorkerOut } from "../tts.worker";
+import type { WordTiming } from "./words";
 
-export type Clip = { audio: Float32Array; sampleRate: number };
+/** Audio for one piece of text, with when each of its words is heard. */
+export type Clip = { audio: Float32Array; sampleRate: number; words: WordTiming[] };
 
 export class AbortedError extends Error {
   constructor() {
@@ -39,7 +41,7 @@ export class Engine {
         this.device = m.device;
         this.on.ready?.(m.device);
       } else if (m.type === "audio") {
-        this.pending.get(m.id)?.resolve({ audio: m.audio, sampleRate: m.sampleRate });
+        this.pending.get(m.id)?.resolve({ audio: m.audio, sampleRate: m.sampleRate, words: m.words });
         this.pending.delete(m.id);
       } else if (m.type === "error") {
         if (m.id === undefined) this.on.error?.(m.message);

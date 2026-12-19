@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { KokoroTTS } from "kokoro-js";
 import { env } from "@huggingface/transformers";
+import { alignWords, phonemeWords, type WordTiming } from "./lib/words";
 // Bundle the ONNX runtime with the app so nothing loads from a CDN.
 import ortMjs from "../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs?url";
 import ortWasm from "../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url";
@@ -29,7 +30,9 @@ if (/Linux/.test(ua) && /AppleWebKit/.test(ua) && !/Chrome|Chromium/.test(ua)) {
   env.backends.onnx.wasm!.numThreads = 1;
 }
 
-const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
+// The "timestamped" export is the same model with one more output: how long
+// each input token is spoken, which gives word timings for the highlight.
+const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX-timestamped";
 
 export type WorkerIn =
   | { type: "load" }
@@ -40,10 +43,12 @@ export type WorkerOut =
   | { type: "progress"; loaded: number; total: number }
   | { type: "status"; text: string }
   | { type: "ready"; device: string }
-  | { type: "audio"; id: number; audio: Float32Array; sampleRate: number }
+  | { type: "audio"; id: number; audio: Float32Array; sampleRate: number; words: WordTiming[] }
   | { type: "error"; id?: number; message: string };
 
 let tts: KokoroTTS | null = null;
+let timing: { ids: ArrayLike<number | bigint>; durations: ArrayLike<number> } | null = null;
+const lastTiming = () => timing;
 let loading: Promise<void> | null = null;
 const queue: Extract<WorkerIn, { type: "generate" }>[] = [];
 let busy = false;
@@ -120,6 +125,17 @@ function load() {
         post({ type: "progress", loaded, total });
       },
     });
+    // Keep the token durations of the last run; kokoro-js only returns the audio.
+    type Run = (inputs: { input_ids: { data: ArrayLike<number | bigint> } }) => Promise<{
+      durations?: { data: ArrayLike<number> };
+    }>;
+    const patched = tts as unknown as { model: Run };
+    const run = patched.model;
+    patched.model = async (inputs) => {
+      const out = await run(inputs);
+      timing = out.durations ? { ids: inputs.input_ids.data, durations: out.durations.data } : null;
+      return out;
+    };
     post({ type: "status", text: "Getting the voice ready…" });
     await tts.generate("Ready.", { voice: "af_heart" });
     post({ type: "ready", device });
@@ -139,9 +155,13 @@ async function pump() {
       const job = queue.shift()!;
       try {
         await load();
+        timing = null;
         const out = await tts!.generate(job.text, { voice: job.voice as never, speed: job.speed });
         const audio = out.audio as Float32Array;
-        post({ type: "audio", id: job.id, audio, sampleRate: out.sampling_rate }, [audio.buffer]);
+        const seconds = audio.length / out.sampling_rate;
+        const t = lastTiming();
+        const words = t ? alignWords(job.text, phonemeWords(t.ids, t.durations, seconds)) : [];
+        post({ type: "audio", id: job.id, audio, sampleRate: out.sampling_rate, words }, [audio.buffer]);
       } catch (e) {
         post({ type: "error", id: job.id, message: String((e as Error)?.message ?? e) });
       }
