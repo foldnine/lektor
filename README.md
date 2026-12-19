@@ -33,11 +33,14 @@ computer. After a one-time model download, it works with the Wi-Fi off.
 ## Features
 
 - **Reads PDF, EPUB, TXT, Markdown, HTML and web pages.** Drag and drop a file, paste text, or give it a URL.
-- **Follow along.** The sentence being read is highlighted and kept in view. Click any sentence to jump there.
+- **Follow along word by word.** The sentence being read is highlighted, the word being spoken stands out inside it, and the page keeps it in view. Click any sentence to jump there.
 - **14 natural voices**, US and UK English, at 0.75× to 2× speed.
 - **Turn anything into an audiobook.** Export a whole document as an MP3.
 - **Remembers your place** in every document in your library.
-- **Keyboard first:** <kbd>Space</kbd> play and pause, <kbd>←</kbd> <kbd>→</kbd> previous and next sentence.
+- **Keyboard first:** <kbd>Space</kbd> play and pause, <kbd>←</kbd> <kbd>→</kbd> previous and next sentence. Media keys and your system's media controls work too.
+- **Sleep timer.** Stop after 15, 30 or 60 minutes, or at the end of the paragraph.
+- **Reads papers properly.** Citation markers like [12] and (Smith et al., 2020) are skipped when speaking, but stay on screen.
+- **Dark mode** that follows your system.
 - **Private by design.** No telemetry, no account, no server. Documents are stored locally.
 - **Uses your GPU when it can** (WebGPU), and falls back to the CPU.
 - **Clean PDF text.** Running headers, footers and page numbers are skipped, and paragraphs stay whole across
@@ -130,7 +133,8 @@ and Portuguese; adding them is on the roadmap.
 ## Roadmap
 
 - [x] Clean PDF text: skips running headers, footers and page numbers; keeps paragraphs whole across pages, columns and footnotes
-- [ ] Word-level highlighting
+- [x] Word-level highlighting
+- [x] Sleep timer, dark mode, media keys
 - [ ] Browser extension: read any page with one click
 - [ ] More languages (Kokoro supports Spanish, French, Japanese, Chinese, Hindi, Italian and Portuguese)
 - [ ] Native (Rust) inference for faster generation on older machines
