@@ -7,6 +7,22 @@ import ortWasm from "../node_modules/@huggingface/transformers/dist/ort-wasm-sim
 
 env.backends.onnx.wasm!.wasmPaths = { mjs: ortMjs, wasm: ortWasm };
 
+// Ship the voices with the app. kokoro-js downloads each voice from Hugging Face
+// the first time it is used, which breaks offline use; serve the bundled copy instead.
+const bundledVoices = import.meta.glob(
+  "../node_modules/kokoro-js/voices/{af_heart,af_bella,af_nicole,af_sarah,af_nova,am_michael,am_fenrir,am_puck,am_adam,bf_emma,bf_isabella,bm_george,bm_fable,bm_lewis}.bin",
+  { query: "?url", import: "default", eager: true },
+) as Record<string, string>;
+const voiceUrl = new Map(
+  Object.entries(bundledVoices).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -4), url]),
+);
+const networkFetch = self.fetch.bind(self);
+self.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const local = /\/voices\/([a-z]{2}_[a-z]+)\.bin$/.exec(href)?.[1];
+  return networkFetch(local && voiceUrl.has(local) ? voiceUrl.get(local)! : input, init);
+};
+
 // WebKitGTK (Linux desktop app) stalls with multi-threaded WASM; run single-threaded there.
 const ua = self.navigator.userAgent;
 if (/Linux/.test(ua) && /AppleWebKit/.test(ua) && !/Chrome|Chromium/.test(ua)) {
