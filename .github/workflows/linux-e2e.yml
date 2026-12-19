@@ -1,0 +1,50 @@
+name: Linux app check
+
+# Runs the Linux desktop app (WebKitGTK) under a virtual display, waits for the
+# voice model to load and checks that playback starts. Runs on pull requests
+# that touch the voice engine or the desktop shell, and on demand.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["src/tts.worker.ts", "src-tauri/**", "e2e/**", ".github/workflows/linux-e2e.yml"]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+            webkit2gtk-driver xvfb
+          dpkg -l | grep -E "libwebkit2gtk-4.1-0|webkit2gtk-driver" | awk '{print $2, $3}'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: cargo install tauri-driver --locked
+
+      - run: npm ci
+      - run: npm run tauri build -- --no-bundle
+
+      - name: Run the app and check it
+        run: |
+          xvfb-run -a -s "-screen 0 1280x820x24" bash -c '
+            tauri-driver --native-driver /usr/bin/WebKitWebDriver > driver.log 2>&1 &
+            ( while sleep 30; do ps -eo rss,pcpu,comm --sort=-rss | head -2 | tail -1 | sed "s/^/  mem: /"; done ) &
+            node e2e/linux-smoke.mjs "$PWD/src-tauri/target/release/lektor"
+          '
+
+      - if: always()
+        run: tail -50 driver.log || true
