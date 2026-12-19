@@ -87,3 +87,18 @@ export function segment(text: string): Paragraph[] {
 export function flatten(paragraphs: Paragraph[]): Sentence[] {
   return paragraphs.flatMap((p) => p.sentences);
 }
+
+const BRACKET_CITATION_RE = /\s*\[\s*\d+(?:\s*[,;–-]\s*\d+)*\s*\]/g;
+const AUTHOR_YEAR_CITATION_RE =
+  /\s*\(\s*[A-Z][A-Za-z'’-]+(?:\s+(?:et al\.|&|and)\s+[A-Z][A-Za-z'’-]+|\s+et al\.)?,?\s+\d{4}[a-z]?(?:\s*,\s*pp?\.\s*\d+(?:\s*[–-]\s*\d+)?)?(?:\s*;\s*[A-Z][A-Za-z'’-]+(?:\s+(?:et al\.|&|and)\s+[A-Z][A-Za-z'’-]+|\s+et al\.)?,?\s+\d{4}[a-z]?(?:\s*,\s*pp?\.\s*\d+(?:\s*[–-]\s*\d+)?)?)*\s*\)/g;
+
+/** Strip inline citation markers like `[12]`, `[3, 7]`, and `(Smith et al., 2020)` for speech output. */
+export function speakable(text: string): string {
+  const cleaned = text
+    .replace(BRACKET_CITATION_RE, "")
+    .replace(AUTHOR_YEAR_CITATION_RE, "")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned || text;
+}
