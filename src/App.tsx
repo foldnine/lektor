@@ -278,6 +278,18 @@ export default function App() {
           />
         </div>
 
+        {import.meta.env.VITE_WEB_DEMO && (
+          <a
+            href="https://github.com/foldnine/lektor"
+            target="_blank"
+            rel="noreferrer"
+            className="mx-3 mt-4 block rounded-lg border border-ink-100 px-3 py-2.5 text-xs leading-relaxed text-ink-500 hover:border-ink-200 hover:text-ink-700"
+          >
+            This is the web version. Get the desktop app, or the source, on{" "}
+            <span className="font-medium text-ink-700 underline underline-offset-2">GitHub</span>
+          </a>
+        )}
+
         <div className="mt-6 px-5 text-xs font-medium text-ink-500">Library</div>
         <div className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
           {docs.length === 0 && <div className="px-2 py-3 text-sm text-ink-400">Nothing here yet.</div>}
