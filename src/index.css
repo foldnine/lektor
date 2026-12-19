@@ -39,3 +39,9 @@ body {
 ::selection {
   background: var(--color-accent-200);
 }
+
+/* The word being spoken, inside the highlighted sentence. */
+::highlight(lektor-word) {
+  background-color: #f7c948;
+  color: var(--color-ink-950);
+}

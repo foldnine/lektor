@@ -1,5 +1,6 @@
 import { AbortedError, type Clip, type Engine } from "./engine";
 import { speakable, splitHead, type Sentence } from "./sentences";
+import { locateWords } from "./words";
 
 const PREFETCH = 3;
 
@@ -7,8 +8,11 @@ export type PlayerState = { index: number; playing: boolean; buffering: boolean 
 
 export type Settings = { voice: string; speed: number };
 
+/** The word being spoken: a character range in the text of sentence `index`. */
+export type SpokenWord = { index: number; from: number; to: number };
+
 /** One sentence's audio, possibly in parts (a short head first, for a fast start). */
-type Job = { ids: number[]; clips: Promise<Clip>[] };
+type Job = { ids: number[]; texts: string[]; clips: Promise<Clip>[] };
 
 /**
  * Plays a list of sentences one by one, generating audio a few sentences ahead
@@ -21,6 +25,15 @@ export class Player {
   private run = 0; // bumps on every stop/seek so stale async work bails out
   private sentences: Sentence[] = [];
   state: PlayerState = { index: 0, playing: false, buffering: false };
+  private onWord: (word: SpokenWord | null) => void = () => {};
+
+  /** Call `listener` as each word starts, and with null when nothing is being spoken. */
+  followSpokenWords(listener: (word: SpokenWord | null) => void): () => void {
+    this.onWord = listener;
+    return () => {
+      if (this.onWord === listener) this.onWord = () => {};
+    };
+  }
 
   private engine: Engine;
   private settings: Settings;
@@ -74,8 +87,9 @@ export class Player {
     if (!j) {
       const { voice, speed } = this.settings;
       const text = speakable(this.sentences[i].text);
-      const parts = (fastStart ? splitHead(text) : [text]).map((t) => this.engine.synth(t, voice, speed));
-      j = { ids: parts.map((p) => p.id), clips: parts.map((p) => p.clip) };
+      const texts = fastStart ? splitHead(text) : [text];
+      const parts = texts.map((t) => this.engine.synth(t, voice, speed));
+      j = { ids: parts.map((p) => p.id), texts, clips: parts.map((p) => p.clip) };
       this.cache.set(i, j);
     }
     return j;
@@ -101,7 +115,8 @@ export class Player {
       // Queue this sentence first (split for a fast start), then the ones after it.
       const job = this.job(i, i === index);
       this.prefetch(i);
-      for (const pending of job.clips) {
+      let cursor = 0; // where the next word is searched for in the displayed sentence
+      for (const [part, pending] of job.clips.entries()) {
         let clip: Clip;
         try {
           const ready = await Promise.race([pending, new Promise<null>((r) => setTimeout(() => r(null), 60))]);
@@ -117,13 +132,15 @@ export class Player {
           if (run === this.run) this.set({ buffering: false });
         }
         if (run !== this.run) return;
-        await this.playClip(clip);
+        const words = locateWords(this.sentences[i].text, [{ text: job.texts[part], words: clip.words }], cursor);
+        if (words.length) cursor = words[words.length - 1].to;
+        await this.playClip(clip, i, words);
       }
     }
     if (run === this.run) this.set({ playing: false, index: this.sentences.length - 1 });
   }
 
-  private playClip(clip: Clip): Promise<void> {
+  private playClip(clip: Clip, index: number, words: { from: number; to: number; start: number }[]): Promise<void> {
     const ctx = this.ctx!;
     const buffer = ctx.createBuffer(1, clip.audio.length, clip.sampleRate);
     buffer.copyToChannel(clip.audio as Float32Array<ArrayBuffer>, 0);
@@ -134,7 +151,29 @@ export class Player {
     return new Promise((resolve) => {
       src.onended = () => resolve();
       src.start();
+      this.followWords(src, index, words);
     });
+  }
+
+  /** Report the word being heard while `src` plays. */
+  private followWords(src: AudioBufferSourceNode, index: number, words: { from: number; to: number; start: number }[]) {
+    if (!words.length) return this.onWord(null);
+    const ctx = this.ctx!;
+    const startedAt = ctx.currentTime;
+    let current = -2;
+    const tick = () => {
+      if (this.source !== src) return;
+      const t = ctx.currentTime - startedAt;
+      let k = current < 0 ? 0 : current;
+      while (k + 1 < words.length && words[k + 1].start <= t) k++;
+      if (words[k].start > t) k = -1;
+      if (k !== current) {
+        current = k;
+        this.onWord(k < 0 ? null : { index, from: words[k].from, to: words[k].to });
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
   }
 
   private stopSource() {
@@ -147,6 +186,7 @@ export class Player {
       }
       this.source = null;
     }
+    this.onWord(null);
   }
 
   stop() {
