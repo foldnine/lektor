@@ -70,6 +70,12 @@ export class Engine {
     this.send({ type: "load" });
   }
 
+  /** Try loading the model again after an error (e.g. the download failed). */
+  retry() {
+    this.loadRequested = false;
+    this.load();
+  }
+
   synth(text: string, voice: string, speed: number): { id: number; clip: Promise<Clip> } {
     const id = this.nextId++;
     const clip = new Promise<Clip>((resolve, reject) => this.pending.set(id, { resolve, reject }));

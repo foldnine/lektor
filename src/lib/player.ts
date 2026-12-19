@@ -5,6 +5,8 @@ const PREFETCH = 3;
 
 export type PlayerState = { index: number; playing: boolean; buffering: boolean };
 
+export type Settings = { voice: string; speed: number };
+
 /** One sentence's audio, possibly in parts (a short head first, for a fast start). */
 type Job = { ids: number[]; clips: Promise<Clip>[] };
 
@@ -21,12 +23,12 @@ export class Player {
   state: PlayerState = { index: 0, playing: false, buffering: false };
 
   private engine: Engine;
-  private settings: () => { voice: string; speed: number };
+  private settings: Settings;
   private onChange: (s: PlayerState) => void;
 
   constructor(
     engine: Engine,
-    settings: () => { voice: string; speed: number },
+    settings: Settings,
     onChange: (s: PlayerState) => void,
   ) {
     this.engine = engine;
@@ -42,8 +44,13 @@ export class Player {
     this.warm();
   }
 
-  /** Call when voice or speed changes: cached audio no longer matches. */
-  invalidate() {
+  /** New voice or speed: cached audio no longer matches. */
+  setSettings(settings: Settings) {
+    this.settings = settings;
+    this.invalidate();
+  }
+
+  private invalidate() {
     const ids = Array.from(this.cache.values(), (j) => j.ids).flat();
     if (ids.length) this.engine.cancel(ids);
     this.cache.clear();
@@ -65,7 +72,7 @@ export class Player {
   private job(i: number, fastStart = false): Job {
     let j = this.cache.get(i);
     if (!j) {
-      const { voice, speed } = this.settings();
+      const { voice, speed } = this.settings;
       const text = this.sentences[i].text;
       const parts = (fastStart ? splitHead(text) : [text]).map((t) => this.engine.synth(t, voice, speed));
       j = { ids: parts.map((p) => p.id), clips: parts.map((p) => p.clip) };

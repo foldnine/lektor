@@ -9,6 +9,7 @@ import { saveFile } from "./lib/platform";
 import { SPEEDS, VOICES } from "./lib/voices";
 import { SAMPLE } from "./lib/sample";
 import { Icon } from "./Icon";
+import { countWords, listenTime } from "./lib/time";
 
 type ModelState = {
   status: "loading" | "ready" | "error";
@@ -24,6 +25,23 @@ const ACCEPT = ".pdf,.epub,.txt,.md,.markdown,.html,.htm";
 // One engine (one web worker, one copy of the model) for the whole app.
 const sharedEngine = new Engine();
 
+// Word counts per document, so the library doesn't recount whole books on every update.
+const wordCache = new Map<string, { length: number; words: number }>();
+function wordsIn(d: Doc): number {
+  const hit = wordCache.get(d.id);
+  if (hit && hit.length === d.text.length) return hit.words;
+  const words = countWords(d.text);
+  wordCache.set(d.id, { length: d.text.length, words });
+  return words;
+}
+
+/** Listening time left in a library document at its saved position. */
+function timeLeft(d: Doc, speed: number): string | null {
+  if (d.total > 1 && d.position >= d.total - 1) return null; // finished
+  const done = d.position ? d.position / Math.max(1, d.total) : 0;
+  return listenTime(wordsIn(d) * (1 - done), speed);
+}
+
 export default function App() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -36,8 +54,6 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
   const [exporting, setExporting] = useState<{ done: number; total: number } | null>(null);
   const exportAbort = useRef<AbortController | null>(null);
-  const prefsRef = useRef(prefs);
-  prefsRef.current = prefs;
 
   const engine = sharedEngine;
   useEffect(
@@ -50,12 +66,18 @@ export default function App() {
       }),
     [engine],
   );
-  const playerRef = useRef<Player | null>(null);
-  playerRef.current ??= new Player(engine, () => prefsRef.current, setPlayer);
-  const p = playerRef.current;
+  const [p] = useState(() => new Player(engine, prefs, setPlayer));
 
-  const paragraphs = useMemo(() => (doc ? segment(doc.text) : []), [doc?.id, doc?.text]);
+  const docText = doc?.text;
+  const paragraphs = useMemo(() => (docText ? segment(docText) : []), [docText]);
   const sentences = useMemo(() => flatten(paragraphs), [paragraphs]);
+  // Words up to and including each sentence, for "time left".
+  const wordsThrough = useMemo(() => {
+    let n = 0;
+    return sentences.map((s) => (n += countWords(s.text)));
+  }, [sentences]);
+  const totalWords = wordsThrough[wordsThrough.length - 1] ?? 0;
+  const wordsLeft = totalWords - (wordsThrough[player.index - 1] ?? 0);
 
   useEffect(() => {
     engine.load();
@@ -89,9 +111,8 @@ export default function App() {
   const updatePrefs = (patch: Partial<Prefs>) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);
-    prefsRef.current = next;
     savePrefs(next);
-    p.invalidate();
+    p.setSettings(next);
   };
 
   const openDoc = useCallback(
@@ -257,11 +278,12 @@ export default function App() {
           />
         </div>
 
-        <div className="mt-6 px-5 text-[11px] font-medium tracking-wider text-ink-400 uppercase">Library</div>
+        <div className="mt-6 px-5 text-xs font-medium text-ink-500">Library</div>
         <div className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
           {docs.length === 0 && <div className="px-2 py-3 text-sm text-ink-400">Nothing here yet.</div>}
           {docs.map((d) => {
             const pct = d.position ? Math.round(((d.position + 1) / Math.max(1, d.total)) * 100) : 0;
+            const left = timeLeft(d, prefs.speed);
             return (
               <div
                 key={d.id}
@@ -272,8 +294,13 @@ export default function App() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{d.title}</div>
-                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink-100">
-                    <div className="h-full bg-accent-500" style={{ width: `${pct}%` }} />
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-ink-100">
+                      <div className="h-full bg-accent-500" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="shrink-0 text-[11px] text-ink-400 tabular-nums">
+                      {left === null ? "Finished" : `${left} left`}
+                    </span>
                   </div>
                 </div>
                 <button
@@ -291,7 +318,13 @@ export default function App() {
           })}
         </div>
 
-        <ModelBadge model={model} />
+        <ModelBadge
+          model={model}
+          onRetry={() => {
+            setModel({ status: "loading", loaded: 0, total: 0 });
+            engine.retry();
+          }}
+        />
       </aside>
 
       {/* Main */}
@@ -313,7 +346,7 @@ export default function App() {
             <article className="mx-auto max-w-[44rem] px-8 pt-14 pb-40">
               <h1 className="font-serif text-4xl leading-tight font-semibold tracking-tight">{doc.title}</h1>
               <div className="mt-2 mb-10 truncate text-sm text-ink-400">
-                {doc.source} · {sentences.length} sentences · ~{Math.max(1, Math.round(doc.text.split(/\s+/).length / 160 / prefs.speed))} min
+                {doc.source} · {listenTime(totalWords, prefs.speed)} listen
               </div>
               <div className="font-serif text-[1.2rem] leading-[1.85] text-ink-800">
                 {paragraphs.map((para, pi) => (
@@ -340,8 +373,12 @@ export default function App() {
             </article>
           ) : (
             <Empty
+              resume={docs.find((d) => timeLeft(d, prefs.speed) !== null) ?? null}
+              speed={prefs.speed}
+              downloading={model.status === "loading" && model.total > 0}
               onOpen={() => fileInput.current?.click()}
               onSample={() => run("", () => addDoc(SAMPLE))}
+              onResume={openDoc}
             />
           )}
         </div>
@@ -382,8 +419,9 @@ export default function App() {
                 </RoundButton>
               </div>
 
-              <div className="min-w-0 flex-1 text-sm text-ink-500 tabular-nums">
-                {player.index + 1} / {sentences.length}
+              <div className="min-w-0 flex-1 truncate text-sm text-ink-500 tabular-nums">
+                {player.index + 1} of {sentences.length}
+                <span className="text-ink-400"> · {listenTime(wordsLeft, prefs.speed)} left</span>
               </div>
 
               <label className="flex items-center gap-2 text-sm">
@@ -495,24 +533,37 @@ function RoundButton({ title, onClick, children }: { title: string; onClick: () 
   );
 }
 
-function ModelBadge({ model }: { model: ModelState }) {
+function ModelBadge({ model, onRetry }: { model: ModelState; onRetry: () => void }) {
   if (model.status === "ready")
     return (
       <div className="flex items-center gap-2 border-t border-ink-100 px-5 py-3 text-xs text-ink-500">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Voice ready · on-device (
-        {model.device === "webgpu" ? "GPU" : "CPU"})
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        Voice ready · runs on your {model.device === "webgpu" ? "GPU" : "CPU"}
       </div>
     );
   if (model.status === "error")
-    return <div className="border-t border-ink-100 px-5 py-3 text-xs text-red-700">{model.message}</div>;
+    return (
+      <div className="border-t border-ink-100 px-5 py-3 text-xs">
+        <div className="text-red-700">{model.message}</div>
+        <button onClick={onRetry} className="mt-2 font-medium text-ink-800 underline underline-offset-2 hover:text-ink-950">
+          Try again
+        </button>
+      </div>
+    );
+  const downloading = model.total > 0 && model.loaded < model.total;
   const pct = model.total ? Math.round((model.loaded / model.total) * 100) : 0;
+  const mb = (bytes: number) => Math.round(bytes / 1e6);
   return (
     <div className="border-t border-ink-100 px-5 py-3 text-xs text-ink-500">
-      <div className="flex justify-between">
-        <span>
-          {model.message ?? (model.total ? "Downloading voice model (one time)" : "Loading voice model…")}
+      <div className="flex justify-between gap-2">
+        <span className="truncate">
+          {downloading ? "Downloading the voice" : (model.message ?? "Loading the voice…")}
         </span>
-        {model.total > 0 && !model.message && <span className="tabular-nums">{pct}%</span>}
+        {downloading && (
+          <span className="shrink-0 tabular-nums">
+            {mb(model.loaded)} of {mb(model.total)} MB
+          </span>
+        )}
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink-100">
         <div className="h-full bg-ink-700 transition-[width]" style={{ width: `${pct}%` }} />
@@ -521,33 +572,66 @@ function ModelBadge({ model }: { model: ModelState }) {
   );
 }
 
-function Empty({ onOpen, onSample }: { onOpen: () => void; onSample: () => void }) {
+function Empty(props: {
+  resume: Doc | null;
+  speed: number;
+  downloading: boolean;
+  onOpen: () => void;
+  onSample: () => void;
+  onResume: (d: Doc) => void;
+}) {
+  const { resume } = props;
+  const pct = resume?.position ? Math.round(((resume.position + 1) / Math.max(1, resume.total)) * 100) : 0;
   return (
     <div className="grid h-full place-items-center px-8">
-      <div className="max-w-md text-center">
-        <h2 className="font-serif text-4xl leading-tight font-semibold tracking-tight">
-          Listen to anything.
-          <br />
-          <span className="text-ink-400">Nothing leaves your machine.</span>
+      <div className="max-w-xl text-center">
+        <h2 className="font-serif text-4xl leading-tight font-semibold tracking-tight text-balance">
+          <span className="block">Listen to anything.</span>
+          <span className="block text-ink-400">Nothing leaves your machine.</span>
         </h2>
-        <p className="mt-4 text-ink-500">
+        <p className="mx-auto mt-4 max-w-md text-ink-500">
           Drop a PDF, EPUB, text file or web page here. Lektor reads it aloud with natural AI voices that run
           entirely on your computer.
         </p>
         <div className="mt-8 flex justify-center gap-3">
           <button
-            onClick={onOpen}
+            onClick={props.onOpen}
             className="rounded-lg bg-ink-900 px-5 py-2.5 text-sm font-medium text-paper-50 hover:bg-ink-800"
           >
             Open a file
           </button>
           <button
-            onClick={onSample}
+            onClick={props.onSample}
             className="rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-medium hover:bg-paper-100"
           >
             Try a sample
           </button>
         </div>
+        {props.downloading && (
+          <p className="mt-6 text-xs text-ink-400">
+            The first launch downloads the voice once (about 330 MB). After that, Lektor works offline.
+          </p>
+        )}
+        {resume && (
+          <button
+            onClick={() => props.onResume(resume)}
+            className="mx-auto mt-12 flex w-full max-w-sm items-center gap-4 rounded-xl border border-ink-100 bg-white px-4 py-3 text-left transition-colors hover:border-ink-200 hover:bg-paper-100"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-900 text-paper-50">
+              <Icon name="play" className="ml-0.5 h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-ink-400">Continue listening</span>
+              <span className="block truncate text-sm font-medium">{resume.title}</span>
+              <span className="mt-1.5 flex items-center gap-2">
+                <span className="h-1 flex-1 overflow-hidden rounded-full bg-ink-100">
+                  <span className="block h-full bg-accent-500" style={{ width: `${pct}%` }} />
+                </span>
+                <span className="text-[11px] text-ink-400 tabular-nums">{timeLeft(resume, props.speed)} left</span>
+              </span>
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

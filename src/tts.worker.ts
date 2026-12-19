@@ -89,8 +89,7 @@ function load() {
   loading ??= (async () => {
     const device = await pickDevice();
     const dtype = pickDtype(device);
-    const t0 = performance.now();
-    post({ type: "status", text: `Starting voice engine (${device === "webgpu" ? "GPU" : "CPU"})…` });
+    post({ type: "status", text: "Starting the voice engine…" });
     const files = new Map<string, { loaded: number; total: number }>();
     tts = await KokoroTTS.from_pretrained(MODEL, {
       dtype,
@@ -104,7 +103,7 @@ function load() {
         post({ type: "progress", loaded, total });
       },
     });
-    post({ type: "status", text: `Warming up (${Math.round(performance.now() - t0)} ms)…` });
+    post({ type: "status", text: "Getting the voice ready…" });
     await tts.generate("Ready.", { voice: "af_heart" });
     post({ type: "ready", device });
   })().catch((e) => {
