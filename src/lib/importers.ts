@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { Readability } from "@mozilla/readability";
 import { fetchText } from "./platform";
+import { layoutToText, toPdfItem, type PdfItem } from "./pdftext";
 
 export type ImportedDoc = { title: string; text: string; source: string };
 
@@ -15,29 +16,16 @@ async function importPdf(file: File): Promise<ImportedDoc> {
     import.meta.url,
   ).toString();
   const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-  const pages: string[] = [];
+  const pages: PdfItem[][] = [];
   for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-    let pageText = "";
-    let lastY: number | null = null;
-    for (const item of content.items) {
-      if (!("str" in item)) continue;
-      const y = item.transform[5];
-      // A big vertical jump usually means a new paragraph.
-      if (lastY !== null && Math.abs(lastY - y) > (item.height || 12) * 1.8) pageText += "\n\n";
-      pageText += item.str;
-      if (item.hasEOL) pageText += pageText.endsWith("-") ? "" : " ";
-      lastY = y;
-    }
-    // Re-join words hyphenated across line breaks.
-    pages.push(pageText.replace(/(\p{L})- (\p{Ll})/gu, "$1$2"));
+    const content = await (await pdf.getPage(i)).getTextContent();
+    pages.push(content.items.filter((it) => "str" in it).map(toPdfItem));
   }
   const meta = await pdf.getMetadata().catch(() => null);
   const info = meta?.info as { Title?: string } | undefined;
   return {
     title: info?.Title?.trim() || baseName(file.name),
-    text: pages.join("\n\n"),
+    text: layoutToText(pages),
     source: file.name,
   };
 }

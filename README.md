@@ -100,12 +100,12 @@ npm run tauri build   # build an installer for your system
 
 ## Roadmap
 
+- [x] Clean PDF text: skips running headers, footers and page numbers; keeps paragraphs whole across pages, columns and footnotes
 - [ ] Word-level highlighting
 - [ ] Browser extension: read any page with one click
 - [ ] More languages (Kokoro supports Spanish, French, Japanese, Chinese, Hindi, Italian and Portuguese)
 - [ ] Native (Rust) inference for faster generation on older machines
 - [ ] OCR for scanned PDFs
-- [ ] Skip headers, footers and page numbers in PDFs
 - [ ] Mobile apps
 
 Have an idea? [Open an issue](https://github.com/foldnine/lektor/issues).
