@@ -69,14 +69,22 @@ async function importEpub(file: File): Promise<ImportedDoc> {
   return { title: title || baseName(file.name), text: chapters.join("\n\n"), source: file.name };
 }
 
+const TEXT_EXTENSIONS = ["txt", "md", "markdown", "text"];
+
 export async function importFile(file: File): Promise<ImportedDoc> {
   const name = file.name.toLowerCase();
-  if (name.endsWith(".pdf")) return importPdf(file);
-  if (name.endsWith(".epub")) return importEpub(file);
-  if (name.endsWith(".html") || name.endsWith(".htm")) {
+  const ext = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
+  if (ext === "pdf") return importPdf(file);
+  if (ext === "epub") return importEpub(file);
+  if (ext === "html" || ext === "htm") {
     return { title: baseName(file.name), text: htmlToText(await file.text()), source: file.name };
   }
-  return { title: baseName(file.name), text: await file.text(), source: file.name };
+  if (TEXT_EXTENSIONS.includes(ext) || file.type.startsWith("text/")) {
+    return { title: baseName(file.name), text: await file.text(), source: file.name };
+  }
+  throw new Error(
+    `Lektor can't open ${ext ? `.${ext} files` : "this file"} yet. Try a PDF, EPUB, web page, Markdown or plain text file.`,
+  );
 }
 
 export async function importUrl(url: string): Promise<ImportedDoc> {
