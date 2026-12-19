@@ -40,6 +40,9 @@
     ],
     "category": "Productivity",
     "shortDescription": "Offline text-to-speech reader",
-    "longDescription": "Lektor reads PDFs, EPUBs and web pages aloud with natural AI voices that run entirely on your computer."
+    "longDescription": "Lektor reads PDFs, EPUBs and web pages aloud with natural AI voices that run entirely on your computer.",
+    "macOS": {
+      "signingIdentity": "-"
+    }
   }
 }
