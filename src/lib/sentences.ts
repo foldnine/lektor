@@ -34,6 +34,27 @@ function chunk(sentence: string): string[] {
   });
 }
 
+const HEAD_MIN = 15;
+const HEAD_MAX = 70;
+
+/**
+ * Split off a short head so the first audio is ready sooner. Prefers a clause
+ * break (natural pause); falls back to a word boundary only for long sentences,
+ * where the wait for the whole sentence would be worst.
+ */
+export function splitHead(text: string): string[] {
+  if (text.length <= HEAD_MAX) return [text];
+  const clause = /[,;:—–]\s+/g;
+  for (let m; (m = clause.exec(text)); ) {
+    const end = m.index + 1;
+    if (end > HEAD_MAX) break;
+    if (end >= HEAD_MIN) return [text.slice(0, end).trim(), text.slice(end).trim()];
+  }
+  if (text.length < 120) return [text];
+  const cut = text.lastIndexOf(" ", 50);
+  return cut >= HEAD_MIN ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
+}
+
 const segmenter =
   typeof Intl !== "undefined" && "Segmenter" in Intl
     ? new Intl.Segmenter("en", { granularity: "sentence" })
