@@ -55,20 +55,27 @@ export function splitHead(text: string): string[] {
   return cut >= HEAD_MIN ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
 }
 
-const segmenter =
-  typeof Intl !== "undefined" && "Segmenter" in Intl
-    ? new Intl.Segmenter("en", { granularity: "sentence" })
-    : null;
+const segmenters = new Map<string, Intl.Segmenter>();
+function segmenterFor(locale: string): Intl.Segmenter | null {
+  if (typeof Intl === "undefined" || !("Segmenter" in Intl)) return null;
+  let s = segmenters.get(locale);
+  if (!s) segmenters.set(locale, (s = new Intl.Segmenter(locale, { granularity: "sentence" })));
+  return s;
+}
 
-function splitSentences(paragraph: string): string[] {
+function splitSentences(paragraph: string, locale: string): string[] {
+  const segmenter = segmenterFor(locale);
   if (segmenter) {
     return Array.from(segmenter.segment(paragraph), (s) => s.segment.trim()).filter(Boolean);
   }
-  return paragraph.match(/[^.!?]+[.!?]+["')\]]*|\S[^.!?]*$/g)?.map((s) => s.trim()) ?? [paragraph];
+  return paragraph.match(/[^.!?।]+[.!?।]+["')\]»]*|\S[^.!?।]*$/g)?.map((s) => s.trim()) ?? [paragraph];
 }
 
-/** Turn raw text into paragraphs of short, speakable sentences with stable ids. */
-export function segment(text: string): Paragraph[] {
+/**
+ * Turn raw text into paragraphs of short, speakable sentences with stable ids.
+ * `locale` is the text's language, for sentence boundaries.
+ */
+export function segment(text: string, locale = "en"): Paragraph[] {
   let id = 0;
   return text
     .replace(/\r\n?/g, "\n")
@@ -76,7 +83,7 @@ export function segment(text: string): Paragraph[] {
     .map((p) => p.replace(/\s*\n\s*/g, " ").replace(/\s+/g, " ").trim())
     .filter(Boolean)
     .map((p) => ({
-      sentences: splitSentences(p)
+      sentences: splitSentences(p, locale)
         .flatMap(chunk)
         .filter((s) => /[\p{L}\p{N}]/u.test(s))
         .map((s) => ({ id: id++, text: s })),

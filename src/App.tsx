@@ -6,7 +6,8 @@ import { deleteDoc, listDocs, loadPrefs, putDoc, savePrefs, type Doc, type Prefs
 import { importFile, importPasted, importUrl, type ImportedDoc } from "./lib/importers";
 import { exportMp3 } from "./lib/exporter";
 import { saveFile } from "./lib/platform";
-import { SPEEDS, VOICES } from "./lib/voices";
+import { DEFAULT_VOICE, SPEEDS, voicesFor } from "./lib/voices";
+import { LANG_CODES, LANGUAGES, detectLang, voiceLang, type Lang } from "./lib/languages";
 import { SAMPLE } from "./lib/sample";
 import { Icon } from "./Icon";
 import { countWords, listenTime } from "./lib/time";
@@ -71,7 +72,11 @@ export default function App() {
   const [p] = useState(() => new Player(engine, prefs, setPlayer));
 
   const docText = doc?.text;
-  const paragraphs = useMemo(() => (docText ? segment(docText) : []), [docText]);
+  const docLang: Lang = useMemo(() => doc?.lang ?? (docText ? detectLang(docText) : "en"), [doc?.lang, docText]);
+  const paragraphs = useMemo(
+    () => (docText ? segment(docText, LANGUAGES[docLang].locale) : []),
+    [docText, docLang],
+  );
   const sentences = useMemo(() => flatten(paragraphs), [paragraphs]);
 
   // Sleep timer: stop after some minutes, or at the end of the paragraph.
@@ -140,28 +145,44 @@ export default function App() {
 
   const updatePrefs = (patch: Partial<Prefs>) => {
     const next = { ...prefs, ...patch };
+    if (patch.voice) next.voices = { ...prefs.voices, [voiceLang(patch.voice)]: patch.voice };
     setPrefs(next);
     savePrefs(next);
     p.setSettings(next);
   };
 
+  /** A voice in another language means the reader is telling us the document's language. */
+  const pickVoice = (voice: string) => {
+    updatePrefs({ voice });
+    const lang = voiceLang(voice);
+    if (!doc || lang === docLang) return;
+    const next = { ...doc, lang, total: flatten(segment(doc.text, LANGUAGES[lang].locale)).length };
+    setDoc(next);
+    putDoc(next).catch(() => {});
+    setDocs((all) => all.map((d) => (d.id === next.id ? next : d)));
+  };
+
   const openDoc = useCallback(
     async (d: Doc) => {
       p.stop();
+      // Read each document in its own language: switch to that language's voice.
+      const lang = d.lang ?? detectLang(d.text);
+      if (voiceLang(prefs.voice) !== lang) updatePrefs({ voice: prefs.voices?.[lang] ?? DEFAULT_VOICE[lang] });
       const opened = { ...d, openedAt: Date.now() };
       setDoc(opened);
       await putDoc(opened).catch(() => {});
       setDocs(await listDocs());
     },
-    [p],
+    [p, prefs], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const addDoc = useCallback(
     async (imported: ImportedDoc) => {
       if (!imported.text.trim()) throw new Error("No readable text found in that document.");
       const now = Date.now();
-      const total = flatten(segment(imported.text)).length;
-      const d: Doc = { id: crypto.randomUUID(), ...imported, position: 0, total, createdAt: now, openedAt: now };
+      const lang = detectLang(imported.text);
+      const total = flatten(segment(imported.text, LANGUAGES[lang].locale)).length;
+      const d: Doc = { id: crypto.randomUUID(), ...imported, lang, position: 0, total, createdAt: now, openedAt: now };
       await openDoc(d);
     },
     [openDoc],
@@ -509,13 +530,18 @@ export default function App() {
                 <span className="text-ink-500 max-xl:sr-only">Voice</span>
                 <select
                   value={prefs.voice}
-                  onChange={(e) => updatePrefs({ voice: e.target.value })}
+                  onChange={(e) => pickVoice(e.target.value)}
                   className="rounded-md border border-ink-200 bg-surface px-2 py-1.5"
                 >
-                  {VOICES.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} · {v.accent} {v.gender}
-                    </option>
+                  {LANG_CODES.map((lang) => (
+                    <optgroup key={lang} label={LANGUAGES[lang].name}>
+                      {voicesFor(lang).map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name} · {v.accent ? `${v.accent} ` : ""}
+                          {v.gender}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </label>

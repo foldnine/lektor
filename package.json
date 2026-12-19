@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/espeak-data.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/espeak-data.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
@@ -13,6 +15,7 @@
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
+    "@echogarden/espeak-ng-emscripten": "0.3.5",
     "@mozilla/readability": "^0.6.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",

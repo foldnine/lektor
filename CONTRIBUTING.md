@@ -32,6 +32,8 @@ CI runs the same three commands.
 | `src/lib/engine.ts` | The app's single client for that worker |
 | `src/lib/player.ts` | Sentence-by-sentence playback, prefetching and fast start |
 | `src/lib/sentences.ts` | Paragraph and sentence splitting |
+| `src/lib/languages.ts`, `src/lib/g2p.ts` | Languages, language detection, and eSpeak NG phonemes for non-English voices |
+| `scripts/espeak-data.mjs` | Builds the small eSpeak NG data file (runs on install and build) |
 | `src/lib/pdftext.ts` | PDF layout analysis: lines, paragraphs, headers and footers |
 | `src/lib/importers.ts` | PDF, EPUB, HTML, URL and pasted-text import |
 | `src/lib/exporter.ts` | MP3 export |
