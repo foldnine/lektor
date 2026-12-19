@@ -74,6 +74,9 @@ app, running in your browser; your files are never uploaded.
 
 The first launch downloads the voice model once (about 330 MB; low-end machines with fewer than 4 CPU threads get a smaller 90 MB version, which is slower). After that, Lektor runs offline.
 
+> **macOS note:** Lektor isn't notarized by Apple yet, so the first time you open it macOS says it can't verify the
+> developer. Open it once from **System Settings → Privacy & Security → Open Anyway** (or right-click the app → Open).
+
 > **Linux note:** the Linux build uses WebKitGTK, which currently loads the voice model very slowly or not at all.
 > Until that's fixed, use the [web version](https://lektor.foldnine.dev/app/) in Chrome or Edge.
 
