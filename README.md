@@ -11,11 +11,13 @@
 Listen to PDFs, EPUBs, web pages and your own text with natural AI voices.
 No account. No subscription. Your documents never leave your computer.
 
-**Website: [lektor.foldnine.dev](https://lektor.foldnine.dev)**
+[![CI](https://github.com/foldnine/lektor/actions/workflows/ci.yml/badge.svg)](https://github.com/foldnine/lektor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-e2a300)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/foldnine/lektor?style=flat&color=e2a300)](https://github.com/foldnine/lektor/stargazers)
 
-[Download](https://github.com/foldnine/lektor/releases/latest) · [Features](#features) · [How it works](#how-it-works) · [Roadmap](#roadmap)
+**[Try it in your browser](https://lektor.foldnine.dev/app/)** · [Download](https://github.com/foldnine/lektor/releases/latest) · [Website](https://lektor.foldnine.dev) · [How it works](#how-it-works)
 
-<img src="docs/screenshot.png" alt="Lektor reading a document aloud, with the current sentence highlighted" width="860" />
+<img src="docs/demo.gif" alt="Lektor reading its welcome document aloud: the highlight follows the voice sentence by sentence, and clicking a sentence jumps there" width="860" />
 
 </div>
 
@@ -38,6 +40,8 @@ computer. After a one-time model download, it works with the Wi-Fi off.
 - **Keyboard first:** <kbd>Space</kbd> play and pause, <kbd>←</kbd> <kbd>→</kbd> previous and next sentence.
 - **Private by design.** No telemetry, no account, no server. Documents are stored locally.
 - **Uses your GPU when it can** (WebGPU), and falls back to the CPU.
+- **Clean PDF text.** Running headers, footers and page numbers are skipped, and paragraphs stay whole across
+  pages, columns, footnotes and figures.
 
 ## Lektor vs Speechify
 
@@ -56,7 +60,10 @@ Speechify does a lot more than Lektor today. Lektor's point is that the core of 
 
 ## Install
 
-Grab the installer for your system from [**Releases**](https://github.com/foldnine/lektor/releases/latest):
+**No install:** open [lektor.foldnine.dev/app](https://lektor.foldnine.dev/app/) in Chrome or Edge. It's the same
+app, running in your browser; your files are never uploaded.
+
+**Desktop app:** grab the installer for your system from [**Releases**](https://github.com/foldnine/lektor/releases/latest):
 
 | System | File |
 | --- | --- |
@@ -68,7 +75,7 @@ Grab the installer for your system from [**Releases**](https://github.com/foldni
 The first launch downloads the voice model once (about 330 MB; low-end machines with fewer than 4 CPU threads get a smaller 90 MB version, which is slower). After that, Lektor runs offline.
 
 > **Linux note:** the Linux build uses WebKitGTK, which currently loads the voice model very slowly or not at all.
-> Until that's fixed, Linux users can run the web version locally (see below) in Chrome or Firefox.
+> Until that's fixed, use the [web version](https://lektor.foldnine.dev/app/) in Chrome or Edge.
 
 ## Run from source
 
@@ -94,9 +101,28 @@ npm run tauri build   # build an installer for your system
 - **Frontend:** React, TypeScript, Vite and Tailwind.
 - **Speech:** [`kokoro-js`](https://www.npmjs.com/package/kokoro-js) on [ONNX Runtime Web](https://onnxruntime.ai/).
   The model runs in a Web Worker, so the UI never freezes. Lektor generates a few sentences ahead of playback,
-  so there is no gap between sentences.
+  so there is no gap between sentences, and starts on the sentence under the cursor as soon as you open a document,
+  so pressing play is instant.
+- **PDF text:** pdf.js gives positioned text runs; [`pdftext.ts`](src/lib/pdftext.ts) rebuilds lines and finds
+  paragraphs from spacing, indents and font sizes, and drops repeated headers, footers and page numbers.
 - **Desktop shell:** [Tauri 2](https://tauri.app). The installer is small because it uses the system webview, not a bundled browser.
-- **Storage:** IndexedDB for your library, the browser cache for the model. Nothing is sent anywhere.
+- **Storage:** IndexedDB for your library, the browser cache for the model. The voices ship with the app.
+  The only network request is the one-time model download from Hugging Face; your documents are never sent anywhere.
+
+## FAQ
+
+**Is it really offline?** Yes, after the first launch. The model (about 330 MB) is downloaded once from Hugging Face
+and cached; voices are bundled. Importing a web page by its URL needs a connection, of course.
+
+**How fast is it?** On a desktop GPU (RTX 4070) it generates speech about 6× faster than real time; on a recent
+desktop CPU (Core i5-13400F) about real time. Lektor generates a few sentences ahead, so playback stays smooth
+whenever generation keeps up.
+
+**Why Kokoro?** It's the best-sounding open TTS model that's small enough (82M parameters) to run in real time on
+ordinary computers, and it's Apache 2.0.
+
+**Which languages?** English (US and UK) today. Kokoro also speaks Spanish, French, Japanese, Chinese, Hindi, Italian
+and Portuguese; adding them is on the roadmap.
 
 ## Roadmap
 
@@ -114,7 +140,8 @@ Have an idea? [Open an issue](https://github.com/foldnine/lektor/issues).
 
 PRs are welcome. Good first issues are labeled
 [`good first issue`](https://github.com/foldnine/lektor/labels/good%20first%20issue).
-Run `npm run dev`, make your change, and open a PR with a short description and a screenshot if the UI changed.
+Run `npm run dev`, make your change, run `npm test`, and open a PR with a short description and a screenshot if the
+UI changed. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
