@@ -207,7 +207,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [p, modal]);
+  }, [p, modal]); useEffect(() => { if (!("mediaSession" in navigator)) return; navigator.mediaSession.metadata = new MediaMetadata({ title: doc?.title ?? "lektor", artist: "lektor" }); navigator.mediaSession.playbackState = player.playing ? "playing" : "paused"; navigator.mediaSession.setActionHandler("play", () => { if (!p.state.playing) p.toggle(); }); navigator.mediaSession.setActionHandler("pause", () => { if (p.state.playing) p.toggle(); }); navigator.mediaSession.setActionHandler("previoustrack", () => p.seek(p.state.index - 1)); navigator.mediaSession.setActionHandler("nexttrack", () => p.seek(p.state.index + 1)); return () => { for (const action of ["play", "pause", "previoustrack", "nexttrack"] as const) navigator.mediaSession.setActionHandler(action, null); }; }, [p, doc, player.playing]);
 
   // Drag & drop anywhere.
   useEffect(() => {
