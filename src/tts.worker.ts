@@ -85,8 +85,25 @@ function pickDtype(device: "webgpu" | "wasm"): "fp32" | "q8" {
   return cores >= 4 && (memory === undefined || memory >= 4) ? "fp32" : "q8";
 }
 
+/**
+ * Load ONNX Runtime's threaded module from a blob URL. It starts its worker threads
+ * from its own URL, and the Windows desktop app (WebView2) can't start a worker from
+ * the app's asset URLs inside another worker: the threads never started and the
+ * engine hung at startup. Workers made from blob URLs start fine everywhere.
+ */
+async function runtimeFromBlob() {
+  try {
+    const code = await (await networkFetch(ortMjs)).blob();
+    const mjs = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+    env.backends.onnx.wasm!.wasmPaths = { mjs, wasm: new URL(ortWasm, self.location.href).href };
+  } catch {
+    // Keep the plain URLs; they work in browsers.
+  }
+}
+
 function load() {
   loading ??= (async () => {
+    await runtimeFromBlob();
     const device = await pickDevice();
     const dtype = pickDtype(device);
     post({ type: "status", text: "Starting the voice engine…" });
