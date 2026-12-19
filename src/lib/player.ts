@@ -26,6 +26,16 @@ export class Player {
   private sentences: Sentence[] = [];
   state: PlayerState = { index: 0, playing: false, buffering: false };
   private onWord: (word: SpokenWord | null) => void = () => {};
+  private sleep: { after: number; done: () => void } | null = null;
+
+  /**
+   * Stop once sentence `index` has been read, for the sleep timer, and call
+   * `done`. The position moves on to the next sentence, so play resumes there.
+   * Pass null to cancel.
+   */
+  stopAfter(index: number | null, done: () => void = () => {}) {
+    this.sleep = index === null ? null : { after: index, done };
+  }
 
   /** Call `listener` as each word starts, and with null when nothing is being spoken. */
   followSpokenWords(listener: (word: SpokenWord | null) => void): () => void {
@@ -135,6 +145,15 @@ export class Player {
         const words = locateWords(this.sentences[i].text, [{ text: job.texts[part], words: clip.words }], cursor);
         if (words.length) cursor = words[words.length - 1].to;
         await this.playClip(clip, i, words);
+      }
+      if (run === this.run && this.sleep && i >= this.sleep.after) {
+        const { done } = this.sleep;
+        this.sleep = null;
+        this.run++;
+        this.set({ playing: false, buffering: false, index: Math.min(i + 1, this.sentences.length - 1) });
+        this.warm();
+        done();
+        return;
       }
     }
     if (run === this.run) this.set({ playing: false, index: this.sentences.length - 1 });
