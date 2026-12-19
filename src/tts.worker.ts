@@ -2,6 +2,10 @@
 import { KokoroTTS } from "kokoro-js";
 import { env } from "@huggingface/transformers";
 import { alignWords, phonemeWords, type WordTiming } from "./lib/words";
+import { phonemize } from "./lib/g2p";
+import { LANGUAGES, voiceLang } from "./lib/languages";
+import espeakData from "./vendor/espeak-data.bin?url";
+import { FILES, PACKAGE_SIZE } from "./vendor/espeak-data";
 // Bundle the ONNX runtime with the app so nothing loads from a CDN.
 import ortMjs from "../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs?url";
 import ortWasm from "../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url";
@@ -11,7 +15,8 @@ env.backends.onnx.wasm!.wasmPaths = { mjs: ortMjs, wasm: ortWasm };
 // Ship the voices with the app. kokoro-js downloads each voice from Hugging Face
 // the first time it is used, which breaks offline use; serve the bundled copy instead.
 const bundledVoices = import.meta.glob(
-  "../node_modules/kokoro-js/voices/{af_heart,af_bella,af_nicole,af_sarah,af_nova,am_michael,am_fenrir,am_puck,am_adam,bf_emma,bf_isabella,bm_george,bm_fable,bm_lewis}.bin",
+  // Keep in step with VOICES in lib/voices.ts.
+  "../node_modules/kokoro-js/voices/{af_heart,af_bella,af_nicole,af_sarah,af_nova,am_michael,am_fenrir,am_puck,am_adam,bf_emma,bf_isabella,bm_george,bm_fable,bm_lewis,ef_dora,em_alex,ff_siwis,if_sara,im_nicola,pf_dora,pm_alex,hf_alpha,hf_beta,hm_omega,hm_psi}.bin",
   { query: "?url", import: "default", eager: true },
 ) as Record<string, string>;
 const voiceUrl = new Map(
@@ -147,6 +152,43 @@ function load() {
   return loading;
 }
 
+/**
+ * eSpeak NG, for the languages kokoro-js can't phonemize. Loaded the first time
+ * one of them is read. Its data package is rebuilt from the slim file made by
+ * scripts/espeak-data.mjs: each file goes back to its offset, the rest stays empty.
+ */
+let espeak: Promise<(voice: string, text: string) => string> | null = null;
+function loadEspeak() {
+  espeak ??= (async () => {
+    const [{ default: init }, slim] = await Promise.all([
+      import("@echogarden/espeak-ng-emscripten"),
+      networkFetch(espeakData).then((r) => r.arrayBuffer()),
+    ]);
+    const pkg = new Uint8Array(PACKAGE_SIZE);
+    for (const [start, length, at] of FILES) pkg.set(new Uint8Array(slim, at, length), start);
+    const module = await init({ getPreloadedPackage: () => pkg.buffer });
+    const worker = new module.eSpeakNGWorker();
+    let current = "";
+    return (voice: string, text: string) => {
+      if (voice !== current) worker.set_voice((current = voice));
+      return worker.synthesize_ipa(text).ipa;
+    };
+  })().catch((e) => {
+    espeak = null;
+    throw e;
+  });
+  return espeak;
+}
+
+async function speak(text: string, voice: string, speed: number) {
+  const lang = LANGUAGES[voiceLang(voice)];
+  if (!lang.espeak) return tts!.generate(text, { voice: voice as never, speed });
+  const ipa = await loadEspeak();
+  const phonemes = phonemize((t) => ipa(lang.espeak!, t), text);
+  const { input_ids } = tts!.tokenizer(phonemes, { truncation: true });
+  return tts!.generate_from_ids(input_ids, { voice: voice as never, speed });
+}
+
 async function pump() {
   if (busy) return;
   busy = true;
@@ -156,7 +198,7 @@ async function pump() {
       try {
         await load();
         timing = null;
-        const out = await tts!.generate(job.text, { voice: job.voice as never, speed: job.speed });
+        const out = await speak(job.text, job.voice, job.speed);
         const audio = out.audio as Float32Array;
         const seconds = audio.length / out.sampling_rate;
         const t = lastTiming();

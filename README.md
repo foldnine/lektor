@@ -34,7 +34,8 @@ computer. After a one-time model download, it works with the Wi-Fi off.
 
 - **Reads PDF, EPUB, TXT, Markdown, HTML and web pages.** Drag and drop a file, paste text, or give it a URL.
 - **Follow along word by word.** The sentence being read is highlighted, the word being spoken stands out inside it, and the page keeps it in view. Click any sentence to jump there.
-- **14 natural voices**, US and UK English, at 0.75× to 2× speed.
+- **25 natural voices in 6 languages:** English (US and UK), Spanish, French, Italian, Brazilian Portuguese and
+  Hindi, at 0.75× to 2× speed. Lektor recognizes a document's language and picks a matching voice.
 - **Turn anything into an audiobook.** Export a whole document as an MP3.
 - **Remembers your place** in every document in your library.
 - **Keyboard first:** <kbd>Space</kbd> play and pause, <kbd>←</kbd> <kbd>→</kbd> previous and next sentence. Media keys and your system's media controls work too.
@@ -56,7 +57,7 @@ computer. After a one-time model download, it works with the Wi-Fi off.
 | Works without internet          | **Always** (after first run) | Downloaded content only |
 | MP3 export                      | Yes                        | Yes                       |
 | Open source                     | **Yes (MIT)**              | No                        |
-| Languages                       | English (more coming)      | 60+                       |
+| Languages                       | 6 (more coming)            | 60+                       |
 | Mobile apps                     | Not yet                    | Yes                       |
 
 Speechify does a lot more than Lektor today. Lektor's point is that the core of it, a great reading voice, should be free and private.
@@ -127,8 +128,9 @@ whenever generation keeps up.
 **Why Kokoro?** It's the best-sounding open TTS model that's small enough (82M parameters) to run in real time on
 ordinary computers, and it's Apache 2.0.
 
-**Which languages?** English (US and UK) today. Kokoro also speaks Spanish, French, Japanese, Chinese, Hindi, Italian
-and Portuguese; adding them is on the roadmap.
+**Which languages?** English (US and UK), Spanish, French, Italian, Brazilian Portuguese and Hindi. English text is
+turned into phonemes by kokoro-js; the other languages use [eSpeak NG](https://github.com/espeak-ng/espeak-ng), as
+Kokoro itself does. Japanese and Chinese need their own phonemizers and are next.
 
 ## Roadmap
 
@@ -136,7 +138,8 @@ and Portuguese; adding them is on the roadmap.
 - [x] Word-level highlighting
 - [x] Sleep timer, dark mode, media keys
 - [ ] Browser extension: read any page with one click
-- [ ] More languages (Kokoro supports Spanish, French, Japanese, Chinese, Hindi, Italian and Portuguese)
+- [x] Spanish, French, Italian, Brazilian Portuguese and Hindi
+- [ ] Japanese and Chinese
 - [ ] Native (Rust) inference for faster generation on older machines
 - [ ] OCR for scanned PDFs
 - [ ] Mobile apps
@@ -155,6 +158,7 @@ UI changed. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad (Apache 2.0)
 - [kokoro-js](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and [Transformers.js](https://github.com/huggingface/transformers.js) by Hugging Face
 - [pdf.js](https://mozilla.github.io/pdf.js/) and [Readability](https://github.com/mozilla/readability) by Mozilla
+- [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0), via the [Echogarden](https://github.com/echogarden-project/espeak-ng-emscripten) WebAssembly build
 
 ## License
 

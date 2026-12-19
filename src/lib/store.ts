@@ -1,3 +1,5 @@
+import type { Lang } from "./languages";
+
 export type Doc = {
   id: string;
   title: string;
@@ -5,6 +7,7 @@ export type Doc = {
   source: string;
   position: number; // sentence id to resume from
   total: number; // sentence count, for the progress bar
+  lang?: Lang; // missing in documents saved before Lektor read other languages
   createdAt: number;
   openedAt: number;
 };
@@ -37,7 +40,8 @@ export const putDoc = (doc: Doc) => tx("readwrite", (s) => s.put(doc));
 export const deleteDoc = (id: string) => tx("readwrite", (s) => s.delete(id));
 
 const PREFS = "lektor:prefs";
-export type Prefs = { voice: string; speed: number };
+/** `voices` remembers the voice last picked for each language. */
+export type Prefs = { voice: string; speed: number; voices?: Partial<Record<Lang, string>> };
 export function loadPrefs(): Prefs {
   try {
     return { voice: "af_heart", speed: 1, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") };
