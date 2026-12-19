@@ -1,5 +1,5 @@
 import { AbortedError, type Clip, type Engine } from "./engine";
-import { splitHead, type Sentence } from "./sentences";
+import { speakable, splitHead, type Sentence } from "./sentences";
 
 const PREFETCH = 3;
 
@@ -73,7 +73,7 @@ export class Player {
     let j = this.cache.get(i);
     if (!j) {
       const { voice, speed } = this.settings;
-      const text = this.sentences[i].text;
+      const text = speakable(this.sentences[i].text);
       const parts = (fastStart ? splitHead(text) : [text]).map((t) => this.engine.synth(t, voice, speed));
       j = { ids: parts.map((p) => p.id), clips: parts.map((p) => p.clip) };
       this.cache.set(i, j);

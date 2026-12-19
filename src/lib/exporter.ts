@@ -1,6 +1,6 @@
 import { Mp3Encoder } from "@breezystack/lamejs";
 import type { Engine } from "./engine";
-import type { Paragraph } from "./sentences";
+import { speakable, type Paragraph } from "./sentences";
 
 /**
  * Render a whole document to one MP3: sentence by sentence, with short pauses
@@ -35,7 +35,7 @@ export async function exportMp3(
   for (const p of paragraphs) {
     for (const s of p.sentences) {
       if (signal.aborted) throw new DOMException("Export cancelled", "AbortError");
-      const job = engine.synth(s.text, voice, speed);
+      const job = engine.synth(speakable(s.text), voice, speed);
       const onAbort = () => engine.cancel([job.id]);
       signal.addEventListener("abort", onAbort, { once: true });
       const clip = await job.clip.finally(() => signal.removeEventListener("abort", onAbort));
