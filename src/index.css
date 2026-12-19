@@ -7,6 +7,7 @@
   --color-paper-50: #fbf9f5;
   --color-paper-100: #f4f1ea;
   --color-paper-200: #ebe6db;
+  --color-surface: #ffffff;
 
   --color-ink-100: #e6e2da;
   --color-ink-200: #d6d1c7;
@@ -19,7 +20,36 @@
   --color-ink-950: #121110;
 
   --color-accent-200: #fde59a;
+  --color-accent-300: #f7c948;
   --color-accent-500: #e2a300;
+}
+
+/* Dark mode follows the system setting. Same token names, so every component
+   switches with no extra classes: paper is the background, ink the text. */
+:root {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper-50: #171614;
+    --color-paper-100: #1e1d1a;
+    --color-paper-200: #2a2824;
+    --color-surface: #211f1c;
+
+    --color-ink-100: #2f2d29;
+    --color-ink-200: #3d3a35;
+    --color-ink-400: #817c72;
+    --color-ink-500: #a39e94;
+    --color-ink-600: #bcb7ad;
+    --color-ink-700: #cfcac0;
+    --color-ink-800: #e0dbd1;
+    --color-ink-900: #ece8e0;
+    --color-ink-950: #f7f4ee;
+
+    --color-accent-200: #5a4610;
+    --color-accent-300: #8a6a12;
+  }
 }
 
 html,
@@ -42,6 +72,6 @@ body {
 
 /* The word being spoken, inside the highlighted sentence. */
 ::highlight(lektor-word) {
-  background-color: #f7c948;
+  background-color: var(--color-accent-300);
   color: var(--color-ink-950);
 }

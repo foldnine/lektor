@@ -287,7 +287,7 @@ export default function App() {
       {/* Sidebar */}
       <aside className="flex w-72 shrink-0 flex-col border-r border-ink-100 bg-paper-100">
         <div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
-          <img src="/favicon.svg" alt="" className="h-8 w-8" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-8 w-8 rounded-[9px] dark:ring-1 dark:ring-ink-200" />
           <div>
             <div className="font-serif text-xl leading-none font-semibold tracking-tight">Lektor</div>
             <div className="mt-1 text-[11px] text-ink-500">Reads aloud · 100% offline</div>
@@ -381,9 +381,9 @@ export default function App() {
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col bg-paper-50">
         {error && (
-          <div className="flex items-center gap-3 border-b border-red-200 bg-red-50 px-6 py-2.5 text-sm text-red-800">
+          <div className="flex items-center gap-3 border-b border-red-200 bg-red-50 px-6 py-2.5 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
             <span className="flex-1">{error}</span>
-            <button onClick={() => setError(null)} className="text-red-600 hover:text-red-900">
+            <button onClick={() => setError(null)} className="text-red-600 hover:text-red-900 dark:text-red-300 dark:hover:text-red-100">
               <Icon name="x" className="h-4 w-4" />
             </button>
           </div>
@@ -480,7 +480,7 @@ export default function App() {
                 <select
                   value={prefs.voice}
                   onChange={(e) => updatePrefs({ voice: e.target.value })}
-                  className="rounded-md border border-ink-200 bg-white px-2 py-1.5"
+                  className="rounded-md border border-ink-200 bg-surface px-2 py-1.5"
                 >
                   {VOICES.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -495,7 +495,7 @@ export default function App() {
                 <select
                   value={prefs.speed}
                   onChange={(e) => updatePrefs({ speed: Number(e.target.value) })}
-                  className="rounded-md border border-ink-200 bg-white px-2 py-1.5 tabular-nums"
+                  className="rounded-md border border-ink-200 bg-surface px-2 py-1.5 tabular-nums"
                 >
                   {SPEEDS.map((s) => (
                     <option key={s} value={s}>
@@ -508,7 +508,7 @@ export default function App() {
               {exporting ? (
                 <button
                   onClick={() => exportAbort.current?.abort()}
-                  className="flex items-center gap-2 rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm tabular-nums hover:bg-paper-100"
+                  className="flex items-center gap-2 rounded-md border border-ink-200 bg-surface px-3 py-1.5 text-sm tabular-nums hover:bg-paper-100"
                   title="Cancel export"
                 >
                   <Icon name="spinner" className="h-4 w-4 animate-spin" />
@@ -519,7 +519,7 @@ export default function App() {
                 <button
                   onClick={startExport}
                   disabled={model.status === "error"}
-                  className="flex items-center gap-2 rounded-md border border-ink-200 bg-white px-3 py-1.5 text-sm hover:bg-paper-100 disabled:opacity-40"
+                  className="flex items-center gap-2 rounded-md border border-ink-200 bg-surface px-3 py-1.5 text-sm hover:bg-paper-100 disabled:opacity-40"
                   title="Export the whole document as an MP3 audiobook"
                 >
                   <Icon name="download" className="h-4 w-4" />
@@ -595,7 +595,7 @@ function ModelBadge({ model, onRetry }: { model: ModelState; onRetry: () => void
   if (model.status === "error")
     return (
       <div className="border-t border-ink-100 px-5 py-3 text-xs">
-        <div className="text-red-700">{model.message}</div>
+        <div className="text-red-700 dark:text-red-400">{model.message}</div>
         <button onClick={onRetry} className="mt-2 font-medium text-ink-800 underline underline-offset-2 hover:text-ink-950">
           Try again
         </button>
@@ -653,7 +653,7 @@ function Empty(props: {
           </button>
           <button
             onClick={props.onSample}
-            className="rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-medium hover:bg-paper-100"
+            className="rounded-lg border border-ink-200 bg-surface px-5 py-2.5 text-sm font-medium hover:bg-paper-100"
           >
             Try a sample
           </button>
@@ -666,7 +666,7 @@ function Empty(props: {
         {resume && (
           <button
             onClick={() => props.onResume(resume)}
-            className="mx-auto mt-12 flex w-full max-w-sm items-center gap-4 rounded-xl border border-ink-100 bg-white px-4 py-3 text-left transition-colors hover:border-ink-200 hover:bg-paper-100"
+            className="mx-auto mt-12 flex w-full max-w-sm items-center gap-4 rounded-xl border border-ink-100 bg-surface px-4 py-3 text-left transition-colors hover:border-ink-200 hover:bg-paper-100"
           >
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-900 text-paper-50">
               <Icon name="play" className="ml-0.5 h-4 w-4" />
@@ -703,7 +703,7 @@ function TextModal(props: {
     props.onClose();
   };
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/30 p-6" onClick={props.onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6" onClick={props.onClose}>
       <div
         className="w-full max-w-xl rounded-2xl bg-paper-50 p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -719,7 +719,7 @@ function TextModal(props: {
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={props.placeholder}
-            className="mt-4 h-64 w-full resize-none rounded-lg border border-ink-200 bg-white p-3 text-sm outline-none focus:border-ink-400"
+            className="mt-4 h-64 w-full resize-none rounded-lg border border-ink-200 bg-surface p-3 text-sm outline-none focus:border-ink-400"
           />
         ) : (
           <input
@@ -727,7 +727,7 @@ function TextModal(props: {
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={props.placeholder}
-            className="mt-4 w-full rounded-lg border border-ink-200 bg-white p-3 text-sm outline-none focus:border-ink-400"
+            className="mt-4 w-full rounded-lg border border-ink-200 bg-surface p-3 text-sm outline-none focus:border-ink-400"
           />
         )}
         <div className="mt-4 flex justify-end gap-2">
