@@ -13,6 +13,7 @@ const PATHS: Record<string, React.ReactNode> = {
   clipboard: <path d="M9 4h6v3H9zM9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 12h6M9 16h4" />,
   link: <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />,
   download: <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />,
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
 };
 

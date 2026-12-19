@@ -42,6 +42,8 @@ function timeLeft(d: Doc, speed: number): string | null {
   return listenTime(wordsIn(d) * (1 - done), speed);
 }
 
+type Sleep = { kind: "off" } | { kind: "paragraph" } | { kind: "minutes"; until: number };
+
 export default function App() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -71,6 +73,34 @@ export default function App() {
   const docText = doc?.text;
   const paragraphs = useMemo(() => (docText ? segment(docText) : []), [docText]);
   const sentences = useMemo(() => flatten(paragraphs), [paragraphs]);
+
+  // Sleep timer: stop after some minutes, or at the end of the paragraph.
+  const [sleep, setSleep] = useState<Sleep>({ kind: "off" });
+  const [now, setNow] = useState(() => Date.now());
+  const paragraphEnd = useMemo(() => {
+    const end = new Map<number, number>();
+    for (const para of paragraphs) for (const s of para.sentences) end.set(s.id, para.sentences.at(-1)!.id);
+    return end;
+  }, [paragraphs]);
+  useEffect(() => {
+    const off = () => setSleep({ kind: "off" });
+    if (sleep.kind !== "minutes") return;
+    const tick = setInterval(() => setNow(Date.now()), 10_000);
+    // When time is up, finish the sentence being read, then stop.
+    const timer = setTimeout(() => {
+      if (p.state.playing) p.stopAfter(p.state.index, off);
+      else off();
+    }, sleep.until - Date.now());
+    return () => {
+      clearInterval(tick);
+      clearTimeout(timer);
+    };
+  }, [sleep, p]);
+  useEffect(() => {
+    if (sleep.kind === "paragraph") {
+      p.stopAfter(paragraphEnd.get(player.index) ?? player.index, () => setSleep({ kind: "off" }));
+    } else if (sleep.kind === "off") p.stopAfter(null);
+  }, [sleep, paragraphEnd, player.index, p]);
   // Words up to and including each sentence, for "time left".
   const wordsThrough = useMemo(() => {
     let n = 0;
@@ -446,7 +476,7 @@ export default function App() {
             >
               <div className="h-full bg-accent-500 transition-[width]" style={{ width: `${progress * 100}%` }} />
             </div>
-            <div className="flex items-center gap-4 px-6 py-3">
+            <div className="flex items-center gap-4 px-6 py-3 max-xl:gap-3">
               <div className="flex items-center gap-1">
                 <RoundButton title="Previous sentence (←)" onClick={() => p.seek(player.index - 1)}>
                   <Icon name="prev" className="h-4 w-4" />
@@ -476,7 +506,7 @@ export default function App() {
               </div>
 
               <label className="flex items-center gap-2 text-sm">
-                <span className="text-ink-500">Voice</span>
+                <span className="text-ink-500 max-xl:sr-only">Voice</span>
                 <select
                   value={prefs.voice}
                   onChange={(e) => updatePrefs({ voice: e.target.value })}
@@ -491,7 +521,7 @@ export default function App() {
               </label>
 
               <label className="flex items-center gap-2 text-sm">
-                <span className="text-ink-500">Speed</span>
+                <span className="text-ink-500 max-xl:sr-only">Speed</span>
                 <select
                   value={prefs.speed}
                   onChange={(e) => updatePrefs({ speed: Number(e.target.value) })}
@@ -502,6 +532,32 @@ export default function App() {
                       {s}×
                     </option>
                   ))}
+                </select>
+              </label>
+
+              <label className="flex items-center gap-2 text-sm" title="Sleep timer">
+                <Icon name="moon" className="h-4 w-4 text-ink-500" />
+                <span className="sr-only">Sleep timer</span>
+                <select
+                  value={sleep.kind === "minutes" ? "timer" : sleep.kind}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === "off" || v === "paragraph") setSleep({ kind: v });
+                    else if (v !== "timer") {
+                      setNow(Date.now());
+                      setSleep({ kind: "minutes", until: Date.now() + Number(v) * 60_000 });
+                    }
+                  }}
+                  className="rounded-md border border-ink-200 bg-surface px-2 py-1.5 tabular-nums"
+                >
+                  <option value="off">Off</option>
+                  {sleep.kind === "minutes" && (
+                    <option value="timer">{Math.max(1, Math.ceil((sleep.until - now) / 60_000))} min left</option>
+                  )}
+                  <option value="15">15 min</option>
+                  <option value="30">30 min</option>
+                  <option value="60">60 min</option>
+                  <option value="paragraph">Paragraph</option>
                 </select>
               </label>
 
@@ -523,7 +579,7 @@ export default function App() {
                   title="Export the whole document as an MP3 audiobook"
                 >
                   <Icon name="download" className="h-4 w-4" />
-                  MP3
+                  <span className="max-xl:sr-only">MP3</span>
                 </button>
               )}
             </div>
