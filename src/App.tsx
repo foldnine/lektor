@@ -292,7 +292,7 @@ export default function App() {
 
         <div className="mt-6 px-5 text-xs font-medium text-ink-500">Library</div>
         <div className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
-          {docs.length === 0 && <div className="px-2 py-3 text-sm text-ink-400">Nothing here yet.</div>}
+          {docs.length === 0 && <div className="px-2 py-3 text-sm text-ink-500">Nothing here yet.</div>}
           {docs.map((d) => {
             const pct = d.position ? Math.round(((d.position + 1) / Math.max(1, d.total)) * 100) : 0;
             const left = timeLeft(d, prefs.speed);
@@ -310,7 +310,7 @@ export default function App() {
                     <div className="h-1 flex-1 overflow-hidden rounded-full bg-ink-100">
                       <div className="h-full bg-accent-500" style={{ width: `${pct}%` }} />
                     </div>
-                    <span className="shrink-0 text-[11px] text-ink-400 tabular-nums">
+                    <span className="shrink-0 text-[11px] text-ink-500 tabular-nums">
                       {left === null ? "Finished" : `${left} left`}
                     </span>
                   </div>
@@ -353,11 +353,11 @@ export default function App() {
           <div className="border-b border-ink-100 bg-paper-100 px-6 py-2 text-sm text-ink-600">{busy}</div>
         )}
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto" tabIndex={0} aria-label="Document">
           {doc ? (
             <article className="mx-auto max-w-[44rem] px-8 pt-14 pb-40">
               <h1 className="font-serif text-4xl leading-tight font-semibold tracking-tight">{doc.title}</h1>
-              <div className="mt-2 mb-10 truncate text-sm text-ink-400">
+              <div className="mt-2 mb-10 truncate text-sm text-ink-500">
                 {doc.source} · {listenTime(totalWords, prefs.speed)} listen
               </div>
               <div className="font-serif text-[1.2rem] leading-[1.85] text-ink-800">
@@ -433,11 +433,11 @@ export default function App() {
 
               <div className="min-w-0 flex-1 truncate text-sm text-ink-500 tabular-nums">
                 {player.index + 1} of {sentences.length}
-                <span className="text-ink-400"> · {listenTime(wordsLeft, prefs.speed)} left</span>
+                <span className="text-ink-500"> · {listenTime(wordsLeft, prefs.speed)} left</span>
               </div>
 
               <label className="flex items-center gap-2 text-sm">
-                <span className="text-ink-400">Voice</span>
+                <span className="text-ink-500">Voice</span>
                 <select
                   value={prefs.voice}
                   onChange={(e) => updatePrefs({ voice: e.target.value })}
@@ -452,7 +452,7 @@ export default function App() {
               </label>
 
               <label className="flex items-center gap-2 text-sm">
-                <span className="text-ink-400">Speed</span>
+                <span className="text-ink-500">Speed</span>
                 <select
                   value={prefs.speed}
                   onChange={(e) => updatePrefs({ speed: Number(e.target.value) })}
@@ -597,10 +597,10 @@ function Empty(props: {
   return (
     <div className="grid h-full place-items-center px-8">
       <div className="max-w-xl text-center">
-        <h2 className="font-serif text-4xl leading-tight font-semibold tracking-tight text-balance">
+        <h1 className="font-serif text-4xl leading-tight font-semibold tracking-tight text-balance">
           <span className="block">Listen to anything.</span>
           <span className="block text-ink-400">Nothing leaves your machine.</span>
-        </h2>
+        </h1>
         <p className="mx-auto mt-4 max-w-md text-ink-500">
           Drop a PDF, EPUB, text file or web page here. Lektor reads it aloud with natural AI voices that run
           entirely on your computer.
@@ -620,7 +620,7 @@ function Empty(props: {
           </button>
         </div>
         {props.downloading && (
-          <p className="mt-6 text-xs text-ink-400">
+          <p className="mt-6 text-xs text-ink-500">
             The first launch downloads the voice once (about 330 MB). After that, Lektor works offline.
           </p>
         )}
@@ -633,13 +633,13 @@ function Empty(props: {
               <Icon name="play" className="ml-0.5 h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-xs text-ink-400">Continue listening</span>
+              <span className="block text-xs text-ink-500">Continue listening</span>
               <span className="block truncate text-sm font-medium">{resume.title}</span>
               <span className="mt-1.5 flex items-center gap-2">
                 <span className="h-1 flex-1 overflow-hidden rounded-full bg-ink-100">
                   <span className="block h-full bg-accent-500" style={{ width: `${pct}%` }} />
                 </span>
-                <span className="text-[11px] text-ink-400 tabular-nums">{timeLeft(resume, props.speed)} left</span>
+                <span className="text-[11px] text-ink-500 tabular-nums">{timeLeft(resume, props.speed)} left</span>
               </span>
             </span>
           </button>
