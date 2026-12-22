@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A free, offline Speechify alternative — Lektor</title>
+<meta name="description" content="Lektor is a free, open-source Speechify alternative for PDFs, EPUBs and web pages. It runs on your own computer, with no account. See how the two compare, and when Speechify is the better choice.">
+<link rel="canonical" href="https://lektor.foldnine.dev/speechify-alternative/">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta name="theme-color" content="#f7f4ee">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A free, offline Speechify alternative">
+<meta property="og:description" content="How Lektor and Speechify compare, and when Speechify is the better choice.">
+<meta property="og:url" content="https://lektor.foldnine.dev/speechify-alternative/">
+<meta property="og:image" content="https://lektor.foldnine.dev/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/source-serif-4-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(../fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(../fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:500;font-display:swap;src:url(../fonts/source-serif-4-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:600;font-display:swap;src:url(../fonts/source-serif-4-latin-600-normal.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f4ee;color:#1f1b16;font:400 17px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1f1b16;text-underline-offset:3px;transition:color 150ms}a:hover{color:#5e554a}
+a:focus-visible,.table:focus-visible{outline:2px solid #1f1b16;outline-offset:3px;border-radius:6px}
+header{border-bottom:1px solid rgba(31,27,22,.08)}
+nav{max-width:1160px;margin:0 auto;padding:12px 32px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font:600 20px "Source Serif 4",Georgia,serif;text-decoration:none}
+main{max-width:808px;margin:0 auto;padding:80px 32px 96px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+h1{margin:0;font-size:clamp(38px,6vw,56px)}
+h2{margin:72px 0 0;font-size:32px}
+p,li{color:#5e554a}p{margin:20px 0 0}
+.lead{font-size:19px}
+ul{margin:20px 0 0;padding-left:22px}li{margin-top:10px}
+strong{font-weight:500;color:#1f1b16}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.btn{display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:10px;border:1px solid rgba(31,27,22,.14);background:#fdfbf7;font-size:16px;font-weight:500;text-decoration:none}
+.btn.dark{background:#1f1b16;color:#f7f4ee}.btn.dark:hover{color:#efe9df}
+.table{margin-top:32px;overflow-x:auto;border:1px solid rgba(31,27,22,.1);border-radius:16px;background:#fdfbf7}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5;text-align:left}
+th,td{padding:14px 24px;vertical-align:top}
+tr+tr>*,tbody tr>*{border-top:1px solid rgba(31,27,22,.08)}
+thead th{font-weight:500}tbody th{font-weight:400;color:#5e554a}td:last-child{color:#5e554a}
+.note{font-size:13px;color:#6e655a}
+@media (max-width:640px){main{padding:56px 20px 72px}nav{padding:12px 20px}table{font-size:14px}th,td{padding:12px 10px}th:first-child{padding-left:14px}}
+footer{border-top:1px solid rgba(31,27,22,.08);padding:32px;text-align:center;font-size:14px;color:#6e655a}
+</style>
+</head>
+<body>
+<header><nav>
+<a class="brand" href="../"><img src="../assets/logo.svg" alt="" width="28" height="28">Lektor</a>
+<a href="https://github.com/foldnine/lektor">GitHub</a>
+</nav></header>
+<main>
+<h1>A free Speechify alternative that works offline</h1>
+<p class="lead">Lektor reads PDFs, EPUBs and web pages out loud with an AI voice that runs on your own computer. It is open source, and there is no account or subscription.</p>
+<div class="actions">
+<a class="btn dark" href="../app/">Try it in your browser</a>
+<a class="btn" href="https://github.com/foldnine/lektor/releases/latest">Download the desktop app</a>
+</div>
+
+<h2>How they compare</h2>
+<div class="table" tabindex="0" role="region" aria-label="Lektor and Speechify Premium compared">
+<table>
+<thead><tr><th scope="col">Feature</th><th scope="col">Lektor</th><th scope="col">Speechify Premium</th></tr></thead>
+<tbody>
+<tr><th scope="row">Price</th><td>Free</td><td>$139 a year or $29 a month</td></tr>
+<tr><th scope="row">Account</th><td>Not needed</td><td>Required</td></tr>
+<tr><th scope="row">Where speech is made</th><td>On your computer</td><td>In their cloud</td></tr>
+<tr><th scope="row">Without internet</th><td>Always, after the first launch</td><td>Downloaded content only</td></tr>
+<tr><th scope="row">Languages</th><td>6</td><td>60+</td></tr>
+<tr><th scope="row">Voices</th><td>25</td><td>1,000+</td></tr>
+<tr><th scope="row">Top speed</th><td>2×</td><td>4.5×</td></tr>
+<tr><th scope="row">MP3 export</th><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Phone and tablet apps</th><td>Not yet</td><td>iPhone, iPad and Android</td></tr>
+<tr><th scope="row">Source code</th><td>Open, MIT license</td><td>Closed</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Speechify prices, languages, voices and speeds as published by Speechify, checked in December 2026. App store prices can differ. Speechify also has a free plan, with fewer voices and a lower top speed.</p>
+
+<h2>When Lektor is the better choice</h2>
+<ul>
+<li><strong>Your documents are private.</strong> Contracts, medical letters and unpublished drafts are read on your machine. Lektor has no server to send them to.</li>
+<li><strong>You don't want another subscription.</strong> There is no paid plan and no trial.</li>
+<li><strong>You read papers and books on a computer.</strong> Lektor skips page numbers, running headers and citation markers like [12], and highlights each word as it is spoken.</li>
+<li><strong>You are often offline.</strong> Files open and play with the Wi-Fi off.</li>
+</ul>
+
+<h2>When Speechify is the better choice</h2>
+<ul>
+<li><strong>You listen on your phone.</strong> Lektor has no mobile app. You can export an MP3 and copy it over, but that isn't the same.</li>
+<li><strong>You need a language Lektor doesn't have.</strong> Lektor reads English, Spanish, French, Italian, Brazilian Portuguese and Hindi.</li>
+<li><strong>You listen faster than 2×,</strong> or want a wide choice of voices.</li>
+<li><strong>Your computer is old.</strong> Lektor does the work locally, so a slow machine takes longer to make speech.</li>
+</ul>
+<p>Lektor also can't read scanned PDFs yet, because it needs text in the file rather than pictures of pages.</p>
+
+<h2>Trying it</h2>
+<p>Open <a href="../app/">the web version</a> in Chrome or Edge and drop in a file. The file stays on your computer. The first visit downloads the voice model once, about 330 MB. If you like it, there are <a href="https://github.com/foldnine/lektor/releases/latest">desktop apps</a> for Windows and macOS, and an experimental one for Linux.</p>
+<p class="note">Speechify is a trademark of its owner. Lektor is not affiliated with it.</p>
+</main>
+<footer>MIT license, made by <a href="https://foldnine.dev">FoldNine</a></footer>
+</body>
+</html>
